@@ -1,0 +1,52 @@
+% Typesetting for the research paper PDF.
+\usepackage[a4paper,top=26mm,bottom=22mm,left=24mm,right=24mm,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{12263A}
+\definecolor{teal}{HTML}{0E7490}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{muted}{HTML}{5B6B7C}
+\definecolor{hair}{HTML}{CBD5E1}
+
+\hypersetup{
+  colorlinks=true, linkcolor=teal, urlcolor=teal, citecolor=teal,
+  pdftitle={Employee Engagement, Satisfaction and Burnout at Palo Alto Networks},
+  pdfsubject={Diagnostic analysis of 1,470 employee records},
+  pdfauthor={People Analytics}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{hair}\hrule height \headrulewidth}}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}Palo Alto Networks \textperiodcentered{} Engagement \& Burnout}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}People Analytics}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{7pt}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{13pt}{4pt}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{ink}}{\thesubsubsection}{0.4em}{}
+
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\arraystretch}{1.18}
+\AtBeginEnvironment{longtable}{\footnotesize}
+\setlength{\LTpre}{7pt}
+\setlength{\LTpost}{9pt}
+
+\linespread{1.05}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% Slightly quieter bullets and numbered lists
+\setlist[itemize]{leftmargin=14pt,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=16pt,itemsep=3pt,topsep=3pt}

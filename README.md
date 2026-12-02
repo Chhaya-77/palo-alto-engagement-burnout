@@ -20,6 +20,7 @@ Open the local URL printed in the terminal. Use the department, job role, overti
 | `app.py` | Streamlit entry point and dashboard layout |
 | `src/` | Data validation and preparation, metric calculations, charts, and theme |
 | `docs/` | [Executive summary](docs/executive_summary.md) and [research paper](docs/research_paper.md) |
+| `docs/research_paper.pdf` | Typeset PDF of the paper (`python scripts/build_paper_pdf.py` rebuilds it) |
 | `data/` | Local input directory for the supplied CSV |
 | `requirements.txt` | Python dependencies |
 | `.streamlit/config.toml` | Streamlit theme settings |
