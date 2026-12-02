@@ -50,6 +50,12 @@ def delta_line(value: float, baseline: float) -> str:
     return f"{arrow} {abs(diff):.1f} vs org"
 
 
+def reset_filters() -> None:
+    """Restore sidebar filter widgets to their defaults before rerun."""
+    for key in ("dept_filter", "role_filter", "ot_filter", "min_eng", "tenure"):
+        st.session_state.pop(key, None)
+
+
 df = get_data()
 checks = get_validation()
 org = M.kpis(df)
@@ -104,13 +110,7 @@ with st.sidebar:
         key="tenure",
     )
 
-    if st.button("Reset filters", width="stretch"):
-        st.session_state["dept_filter"] = DEPARTMENT_ORDER
-        st.session_state["role_filter"] = []
-        st.session_state["ot_filter"] = "All"
-        st.session_state["min_eng"] = 0
-        st.session_state["tenure"] = (0, 40)
-        st.rerun()
+    st.button("Reset filters", on_click=reset_filters, width="stretch")
 
     st.markdown("---")
     st.markdown(
