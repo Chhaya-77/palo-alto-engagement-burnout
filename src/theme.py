@@ -294,14 +294,14 @@ def kpi_tile(
         if pct is not None
         else '<div style="height:0.55rem"></div>'
     )
-    return f"""
-    <div class="kpi">
-      <div class="kpi-label">{label}</div>
-      <div class="kpi-value">{value}{unit_html}</div>
-      {bar}
-      <div class="kpi-foot">{tier_html}<span>{foot}</span></div>
-    </div>
-    """
+    return (
+        f'<div class="kpi">'
+        f'<div class="kpi-label">{label}</div>'
+        f'<div class="kpi-value">{value}{unit_html}</div>'
+        f'{bar}'
+        f'<div class="kpi-foot">{tier_html}<span>{foot}</span></div>'
+        f'</div>'
+    )
 
 
 def panel_header(title: str, sub: str = "") -> str:
@@ -312,12 +312,12 @@ def panel_header(title: str, sub: str = "") -> str:
 
 def alert_card(title: str, meta: str, number: str, warn: bool = False) -> str:
     cls = "alert warn" if warn else "alert"
-    return f"""
-    <div class="{cls}">
-      <div class="alert-body">
-        <div class="alert-title">{title}</div>
-        <div class="alert-meta">{meta}</div>
-      </div>
-      <span class="alert-num">{number}</span>
-    </div>
-    """
+    return (
+        f'<div class="{cls}">'
+        f'<div class="alert-body">'
+        f'<div class="alert-title">{title}</div>'
+        f'<div class="alert-meta">{meta}</div>'
+        f'</div>'
+        f'<span class="alert-num">{number}</span>'
+        f'</div>'
+    )
