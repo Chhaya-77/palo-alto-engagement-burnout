@@ -52,16 +52,16 @@ def engagement_gauge(value: float, band: str) -> go.Figure:
         go.Indicator(
             mode="gauge+number",
             value=round(value, 1),
-            number=dict(suffix="", font=dict(size=46, color="#f8fafc", family=T.FONT)),
+            number=dict(suffix="", font=dict(size=34, color="#f8fafc", family=T.FONT)),
             gauge=dict(
                 axis=dict(
                     range=[0, 100],
                     tickwidth=0,
                     tickcolor=T.MUTED,
-                    tickfont=dict(color=T.MUTED, size=9),
+                    tickfont=dict(color=T.MUTED, size=10),
                     tickvals=[0, 25, 50, 75, 100],
                 ),
-                bar=dict(color=color, thickness=0.30),
+                bar=dict(color=color, thickness=0.28),
                 bgcolor="rgba(148,163,184,0.06)",
                 borderwidth=0,
                 steps=[
@@ -75,21 +75,29 @@ def engagement_gauge(value: float, band: str) -> go.Figure:
                     value=value,
                 ),
             ),
-            domain=dict(x=[0, 1], y=[0, 1]),
+            domain=dict(x=[0.04, 0.96], y=[0.04, 0.96]),
         )
     )
     fig.update_layout(
-        height=290,
-        margin=dict(l=42, r=42, t=18, b=8),
+        height=250,
+        margin=dict(l=20, r=20, t=20, b=8),
         paper_bgcolor="rgba(0,0,0,0)",
     )
     return fig
 
 
 # ------------------------------------------------------------- radar
+RADAR_LABELS = {
+    "JobInvolvement": "Job<br>involvement",
+    "JobSatisfaction": "Job<br>satisfaction",
+    "EnvironmentSatisfaction": "Environment<br>satisfaction",
+    "RelationshipSatisfaction": "Relationship<br>satisfaction",
+}
+
+
 def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None) -> go.Figure:
     """Radar of the four satisfaction dimensions (current vs org baseline)."""
-    cats = [SATISFACTION_LABELS[c] for c in sat_df["item"]]
+    cats = [RADAR_LABELS.get(c, SATISFACTION_LABELS[c]) for c in sat_df["item"]]
     values = sat_df["mean"].tolist()
     fig = go.Figure()
     if org_df is not None:
@@ -117,10 +125,10 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
         )
     )
     fig.update_layout(
-        height=350,
+        height=340,
         polar=dict(
             bgcolor="rgba(15,23,42,0.35)",
-            domain=dict(x=[0, 1], y=[0, 0.76]),
+            domain=dict(x=[0.12, 0.88], y=[0.06, 0.78]),
             radialaxis=dict(
                 range=[1, 4],
                 tickvals=[1, 2, 3, 4],
@@ -134,7 +142,7 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
                 linecolor="rgba(148,163,184,0.2)",
             ),
         ),
-        margin=dict(l=40, r=40, t=54, b=46),
+        margin=dict(l=48, r=48, t=54, b=36),
         showlegend=True,
         legend=dict(orientation="h", y=1.10, x=0.0, xanchor="left"),
     )
@@ -655,10 +663,10 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
         frames=[go.Frame(data=frame(lv), name=str(lv)) for lv in levels],
     )
     fig.update_layout(
-        height=360,
-        yaxis=dict(title="Mean engagement", range=[0, 75]),
+        height=380,
+        yaxis=dict(title="Mean engagement", range=[0, 75], automargin=True),
         xaxis=dict(title=""),
-        margin=dict(l=10, r=10, t=44, b=74),
+        margin=dict(l=48, r=12, t=52, b=96),
         updatemenus=[
             dict(
                 type="buttons",
@@ -692,7 +700,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
             dict(
                 type="buttons",
                 direction="right",
-                x=0.0, y=-0.30, xanchor="left",
+                x=0.0, y=-0.24, xanchor="left",
                 showactive=True,
                 bgcolor="rgba(15,23,42,0.9)",
                 bordercolor="rgba(34,211,238,0.25)",
@@ -712,7 +720,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
     )
     fig.add_annotation(
         text="Job level 1 → 5 · press play or pick a level",
-        x=0.0, y=-0.42, xref="paper", yref="paper", showarrow=False,
+        x=0.0, y=-0.36, xref="paper", yref="paper", showarrow=False,
         font=dict(color=T.MUTED, size=9),
     )
     return fig

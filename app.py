@@ -51,9 +51,11 @@ def delta_line(value: float, baseline: float) -> str:
 
 
 def reset_filters() -> None:
-    """Restore sidebar filter widgets to their defaults before rerun."""
-    for key in ("dept_filter", "role_filter", "ot_filter", "min_eng", "tenure"):
-        st.session_state.pop(key, None)
+    """Bump widget key suffix so every filter remounts at its default."""
+    rk = st.session_state.get("_filter_reset", 0)
+    for prefix in ("dept_filter", "role_filter", "ot_filter", "min_eng", "tenure"):
+        st.session_state.pop(f"{prefix}_{rk}", None)
+    st.session_state["_filter_reset"] = rk + 1
 
 
 df = get_data()
@@ -75,23 +77,24 @@ with st.sidebar:
     st.markdown("---")
     st.markdown('<div class="sidebar-brand">Filters</div>', unsafe_allow_html=True)
 
+    rk = st.session_state.get("_filter_reset", 0)
     dept_filter = st.multiselect(
         "Department",
         DEPARTMENT_ORDER,
         default=DEPARTMENT_ORDER,
-        key="dept_filter",
+        key=f"dept_filter_{rk}",
     )
     role_options = sorted(
         df[df["Department"].isin(dept_filter)]["JobRole"].unique()
         if dept_filter
         else df["JobRole"].unique()
     )
-    role_filter = st.multiselect("Job role", role_options, default=[], key="role_filter")
+    role_filter = st.multiselect("Job role", role_options, default=[], key=f"role_filter_{rk}")
     overtime_filter = st.radio(
         "Overtime",
         ["All", "Overtime only", "No overtime"],
         index=0,
-        key="ot_filter",
+        key=f"ot_filter_{rk}",
     )
     min_engagement = st.slider(
         "Minimum engagement score",
@@ -99,7 +102,7 @@ with st.sidebar:
         max_value=100,
         value=0,
         step=5,
-        key="min_eng",
+        key=f"min_eng_{rk}",
         help="Keep only employees at or above this Engagement Index.",
     )
     tenure_range = st.slider(
@@ -107,7 +110,7 @@ with st.sidebar:
         min_value=0,
         max_value=40,
         value=(0, 40),
-        key="tenure",
+        key=f"tenure_{rk}",
     )
 
     st.button("Reset filters", on_click=reset_filters, width="stretch")
@@ -163,10 +166,8 @@ k = M.kpis(view)
 band_eng = "Low" if k["engagement"] < 50 else ("High" if k["engagement"] >= 75 else "Medium")
 band_wlb = "Low" if k["wlb"] < 50 else ("High" if k["wlb"] >= 75 else "Medium")
 
-st.markdown("<div style='height:0.7rem'></div>", unsafe_allow_html=True)
-k1, k2, k3, k4, k5 = st.columns(5, gap="small")
-with k1:
-    st.markdown(
+kpi_cards = "".join(
+    [
         T.kpi_tile(
             "Engagement index",
             fmt(k["engagement"]),
@@ -175,10 +176,6 @@ with k1:
             tier=band_eng,
             foot=delta_line(k["engagement"], org["engagement"]),
         ),
-        unsafe_allow_html=True,
-    )
-with k2:
-    st.markdown(
         T.kpi_tile(
             "Burnout risk score",
             fmt(k["burnout"]),
@@ -188,10 +185,6 @@ with k2:
             foot=f"{k['high_burnout_share']:.1f}% of group in High tier",
             accent="rose",
         ),
-        unsafe_allow_html=True,
-    )
-with k3:
-    st.markdown(
         T.kpi_tile(
             "Work-life balance",
             fmt(k["wlb"]),
@@ -201,10 +194,6 @@ with k3:
             foot=f"{(view['WorkLifeBalance']<=2).mean()*100:.0f}% at WLB ≤ 2",
             accent="amber",
         ),
-        unsafe_allow_html=True,
-    )
-with k4:
-    st.markdown(
         T.kpi_tile(
             "Satisfaction stability",
             fmt(k["stability"]),
@@ -213,10 +202,6 @@ with k4:
             tier=None,
             foot=f"{(view['StabilityScore']<40).mean()*100:.0f}% uneven experience",
         ),
-        unsafe_allow_html=True,
-    )
-with k5:
-    st.markdown(
         T.kpi_tile(
             "Workload stress",
             fmt(k["stress"]),
@@ -226,8 +211,9 @@ with k5:
             foot=f"{k['overtime_share']:.0f}% working overtime",
             accent="rose",
         ),
-        unsafe_allow_html=True,
-    )
+    ]
+)
+st.markdown(f'<div class="kpi-grid">{kpi_cards}</div>', unsafe_allow_html=True)
 
 tab1, tab2, tab3, tab4 = st.tabs(
     [
@@ -367,39 +353,37 @@ with tab1:
 # ======================================================= 2 · BURNOUT RISK
 with tab2:
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
-    b1, b2, b3 = st.columns(3, gap="medium")
-    with b1:
-        st.markdown(
+    both = view[(view["OverTime"] == "Yes") & (view["WorkLifeBalance"] <= 2)]
+    ot_mean = view[view["OverTime"] == "Yes"]["BurnoutScore"].mean()
+    no_mean = view[view["OverTime"] == "No"]["BurnoutScore"].mean()
+    burnout_gap_meta = (
+        f"{ot_mean:.0f} versus {no_mean:.0f} on the 0-100 scale."
+        if pd.notna(ot_mean) and pd.notna(no_mean)
+        else "Requires both overtime and non-overtime records."
+    )
+    burnout_gap_num = f"+{ot_mean - no_mean:.0f}" if pd.notna(ot_mean) and pd.notna(no_mean) else "—"
+    burn_cards = "".join(
+        [
             T.alert_card(
                 "Employees in the High burnout tier",
                 "Overtime and work-life balance ≤ 2. Both signals present.",
                 f"{k['high_burnout_n']:,.0f}",
             ),
-            unsafe_allow_html=True,
-        )
-    with b2:
-        both = view[(view["OverTime"] == "Yes") & (view["WorkLifeBalance"] <= 2)]
-        st.markdown(
             T.alert_card(
                 "Overtime with work-life balance ≤ 2",
                 "The rule that guarantees the High tier.",
                 f"{len(both):,}",
                 warn=True,
             ),
-            unsafe_allow_html=True,
-        )
-    with b3:
-        ot_mean = view[view["OverTime"] == "Yes"]["BurnoutScore"].mean()
-        no_mean = view[view["OverTime"] == "No"]["BurnoutScore"].mean()
-        st.markdown(
             T.alert_card(
                 "Burnout gap: overtime vs not",
-                f"{ot_mean:.0f} versus {no_mean:.0f} on the 0-100 scale.",
-                f"+{ot_mean - no_mean:.0f}",
+                burnout_gap_meta,
+                burnout_gap_num,
                 warn=True,
             ),
-            unsafe_allow_html=True,
-        )
+        ]
+    )
+    st.markdown(f'<div class="alert-grid">{burn_cards}</div>', unsafe_allow_html=True)
 
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
     d1, d2 = st.columns([1, 1.7], gap="medium")
@@ -588,35 +572,27 @@ with tab4:
     high_burn = view[view["BurnoutTier"] == "High"]
     both_risk = view[(view["EngagementBand"] == "Low") & (view["BurnoutTier"] == "High")]
 
-    a1, a2, a3 = st.columns(3, gap="medium")
-    with a1:
-        st.markdown(
+    action_cards = "".join(
+        [
             T.alert_card(
                 "Low engagement alerts",
                 "Engagement Index below 50 — start a check-in.",
                 f"{len(low_eng):,}",
                 warn=True,
             ),
-            unsafe_allow_html=True,
-        )
-    with a2:
-        st.markdown(
             T.alert_card(
                 "High burnout alerts",
                 "High burnout tier — overtime plus poor work-life balance.",
                 f"{len(high_burn):,}",
             ),
-            unsafe_allow_html=True,
-        )
-    with a3:
-        st.markdown(
             T.alert_card(
                 "Dual-signal cases",
                 "Disengaged and exhausted — highest priority.",
                 f"{len(both_risk):,}",
             ),
-            unsafe_allow_html=True,
-        )
+        ]
+    )
+    st.markdown(f'<div class="alert-grid">{action_cards}</div>', unsafe_allow_html=True)
 
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
     st.markdown("#### Priority intervention areas")
@@ -671,19 +647,15 @@ with tab4:
         "labels, not HR identifiers; join back to the source extract by row order."
     )
     top = watch.head(12)
-    w1, w2, w3 = st.columns(3, gap="medium")
-    for i, (_, row) in enumerate(top.iterrows()):
-        target = [w1, w2, w3][i % 3]
-        with target:
-            st.markdown(
-                f"""<div class="alert" style="margin-bottom:0.45rem">
-                <span class="alert-num" style="font-size:0.95rem">{row['Priority']:.0f}</span>
-                <div class="alert-title">{row['RecordID']} · {row['JobRole']}</div>
-                <div class="alert-meta">Engagement {row['EngagementIndex']:.0f} ·
-                Burnout {row['BurnoutScore']:.0f} · {row['Driver']}</div>
-                </div>""",
-                unsafe_allow_html=True,
-            )
+    watch_cards = "".join(
+        T.alert_card(
+            f"{row['RecordID']} · {row['JobRole']}",
+            f"Engagement {row['EngagementIndex']:.0f} · Burnout {row['BurnoutScore']:.0f} · {row['Driver']}",
+            f"{row['Priority']:.0f}",
+        )
+        for _, row in top.iterrows()
+    )
+    st.markdown(f'<div class="alert-grid">{watch_cards}</div>', unsafe_allow_html=True)
 
     export = watch[
         (watch["BurnoutTier"] == "High") | (watch["EngagementIndex"] < 50)

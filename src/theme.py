@@ -95,7 +95,10 @@ CSS = f"""
       {BG};
     color: {TEXT};
   }}
-  .block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1500px; }}
+  .block-container {{
+    padding: clamp(1rem, 2vw, 1.6rem) clamp(0.75rem, 2vw, 2rem) 3rem clamp(0.75rem, 2vw, 2rem);
+    max-width: 1500px;
+  }}
 
   section[data-testid="stSidebar"] {{
     background: linear-gradient(180deg, #0a1120 0%, #0a101c 100%);
@@ -110,21 +113,35 @@ CSS = f"""
     color: {CYAN}; font-weight: 600; margin-bottom: 0.35rem;
   }}
   .hero-title {{
-    font-size: 2.05rem; font-weight: 700; line-height: 1.15; color: #f8fafc;
+    font-size: clamp(1.35rem, 3.2vw, 2.05rem); font-weight: 700; line-height: 1.15; color: #f8fafc;
     margin: 0 0 0.35rem 0;
   }}
   .hero-title .accent {{
     background: linear-gradient(92deg, {CYAN} 0%, {BLUE} 60%, {VIOLET} 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }}
-  .hero-sub {{ color: {MUTED}; font-size: 0.93rem; max-width: 900px; }}
-  .chip-row {{ margin-top: 0.55rem; }}
+  .hero-sub {{ color: {MUTED}; font-size: clamp(0.84rem, 1.4vw, 0.93rem); max-width: 900px; }}
+  .chip-row {{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }}
   .chip {{
-    display: inline-block; padding: 0.22rem 0.62rem; margin-right: 0.45rem;
+    display: inline-block; padding: 0.22rem 0.62rem;
     border: 1px solid {BORDER}; border-radius: 999px; background: rgba(15,23,42,0.7);
     color: #bcd3ea; font-size: 0.74rem; font-weight: 500;
   }}
   .chip b {{ color: {CYAN}; font-weight: 600; }}
+
+  /* Responsive KPI & Alert grids */
+  .kpi-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+    gap: 0.75rem;
+    margin: 0.7rem 0 0.4rem 0;
+  }}
+  .alert-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }}
 
   /* KPI tiles */
   .kpi {{
@@ -143,7 +160,7 @@ CSS = f"""
     color: {MUTED}; font-weight: 600;
   }}
   .kpi-value {{
-    font-size: 1.95rem; font-weight: 700; color: #f8fafc; line-height: 1.2;
+    font-size: clamp(1.45rem, 2.4vw, 1.95rem); font-weight: 700; color: #f8fafc; line-height: 1.2;
     margin-top: 0.25rem; text-shadow: 0 0 22px rgba(34,211,238,0.35);
     font-variant-numeric: tabular-nums;
   }}
@@ -156,7 +173,7 @@ CSS = f"""
   }}
   .kpi-bar.rose i {{ background: linear-gradient(90deg, #f43f5e, {ROSE}); box-shadow: 0 0 12px rgba(251,113,133,0.6); }}
   .kpi-bar.amber i {{ background: linear-gradient(90deg, #d97706, {AMBER}); box-shadow: 0 0 12px rgba(245,158,11,0.55); }}
-  .kpi-foot {{ display: flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; color: {MUTED}; }}
+  .kpi-foot {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.72rem; color: {MUTED}; }}
   .pill {{
     padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.66rem;
     font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
@@ -181,10 +198,18 @@ CSS = f"""
   .panel-sub {{ font-size: 0.76rem; color: {MUTED}; margin-bottom: 0.35rem; }}
 
   /* Tabs */
-  .stTabs [data-baseweb="tab-list"] {{ gap: 0.35rem; border-bottom: 1px solid rgba(148,163,184,0.14); }}
+  .stTabs [data-baseweb="tab-list"] {{
+    gap: 0.35rem;
+    border-bottom: 1px solid rgba(148,163,184,0.14);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }}
+  .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display: none; }}
   .stTabs [data-baseweb="tab"] {{
     background: transparent; color: {MUTED}; border-radius: 10px 10px 0 0;
     padding: 0.55rem 0.95rem; font-size: 0.86rem; font-weight: 500;
+    flex-shrink: 0; white-space: nowrap;
   }}
   .stTabs [aria-selected="true"] {{
     color: {CYAN} !important; background: rgba(34,211,238,0.06) !important;
@@ -200,17 +225,20 @@ CSS = f"""
 
   /* Alert cards */
   .alert {{
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;
     border: 1px solid rgba(251,113,133,0.28); border-left: 3px solid {ROSE};
     background: linear-gradient(100deg, rgba(251,113,133,0.08), rgba(15,23,42,0.5));
     border-radius: 10px; padding: 0.7rem 0.85rem; margin-bottom: 0.5rem;
+    height: 100%;
   }}
   .alert.warn {{
     border-color: rgba(245,158,11,0.28); border-left-color: {AMBER};
     background: linear-gradient(100deg, rgba(245,158,11,0.07), rgba(15,23,42,0.5));
   }}
-  .alert-title {{ font-size: 0.86rem; font-weight: 650; color: #f1f5f9; }}
+  .alert-body {{ min-width: 0; flex: 1; }}
+  .alert-title {{ font-size: 0.86rem; font-weight: 650; color: #f1f5f9; overflow-wrap: anywhere; }}
   .alert-meta {{ font-size: 0.74rem; color: {MUTED}; margin-top: 0.15rem; }}
-  .alert-num {{ float: right; font-size: 1.05rem; font-weight: 700; color: {ROSE}; }}
+  .alert-num {{ flex-shrink: 0; font-size: 1.05rem; font-weight: 700; color: {ROSE}; font-variant-numeric: tabular-nums; }}
   .alert.warn .alert-num {{ color: {AMBER}; }}
 
   .insight {{
@@ -218,12 +246,31 @@ CSS = f"""
     padding: 0.55rem 0.8rem; border-radius: 0 8px 8px 0; font-size: 0.82rem; color: #cbd5e1;
   }}
   div[data-testid="stDataFrame"] {{ border: 1px solid {BORDER}; border-radius: 10px; }}
+  div[data-testid="stPlotlyChart"] {{ width: 100%; overflow: hidden; }}
   .footer-note {{ color: #64748b; font-size: 0.72rem; margin-top: 1.4rem; }}
   #MainMenu, [data-testid="stMainMenu"], footer {{ visibility: hidden; }}
   [data-testid="stAppDeployButton"],
   [data-testid="stToolbarActions"] {{ display: none !important; }}
   header[data-testid="stHeader"] {{ background: transparent; }}
   [data-testid="stExpandSidebarButton"] {{ color: {TEXT}; }}
+
+  /* Stack multi-column panels on tablets, narrow desktop windows, and phones */
+  @media (max-width: 1024px) {{
+    div[data-testid="stHorizontalBlock"] {{
+      flex-wrap: wrap !important;
+      gap: 0.75rem !important;
+    }}
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"],
+    div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {{
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      min-width: 100% !important;
+    }}
+  }}
+  @media (max-width: 640px) {{
+    .stTabs [data-baseweb="tab"] {{ padding: 0.45rem 0.7rem; font-size: 0.8rem; }}
+    .kpi {{ padding: 0.8rem 0.85rem; }}
+  }}
 </style>
 """
 
@@ -267,8 +314,10 @@ def alert_card(title: str, meta: str, number: str, warn: bool = False) -> str:
     cls = "alert warn" if warn else "alert"
     return f"""
     <div class="{cls}">
+      <div class="alert-body">
+        <div class="alert-title">{title}</div>
+        <div class="alert-meta">{meta}</div>
+      </div>
       <span class="alert-num">{number}</span>
-      <div class="alert-title">{title}</div>
-      <div class="alert-meta">{meta}</div>
     </div>
     """
