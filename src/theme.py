@@ -219,10 +219,11 @@ CSS = f"""
   }}
   div[data-testid="stDataFrame"] {{ border: 1px solid {BORDER}; border-radius: 10px; }}
   .footer-note {{ color: #64748b; font-size: 0.72rem; margin-top: 1.4rem; }}
-  #MainMenu, footer {{ visibility: hidden; }}
-  [data-testid="stAppDeployButton"], [data-testid="stToolbar"],
+  #MainMenu, [data-testid="stMainMenu"], footer {{ visibility: hidden; }}
+  [data-testid="stAppDeployButton"],
   [data-testid="stToolbarActions"] {{ display: none !important; }}
   header[data-testid="stHeader"] {{ background: transparent; }}
+  [data-testid="stExpandSidebarButton"] {{ color: {TEXT}; }}
 </style>
 """
 
