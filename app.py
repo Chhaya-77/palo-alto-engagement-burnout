@@ -184,7 +184,7 @@ with k2:
             fmt(k["burnout"]),
             "/100",
             pct=k["burnout"],
-            tier="High",
+            tier=None,
             foot=f"{k['high_burnout_share']:.1f}% of group in High tier",
             accent="rose",
         ),
