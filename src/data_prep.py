@@ -29,10 +29,10 @@ SATISFACTION_LABELS = {
 }
 
 # Engagement bands are fixed policy thresholds on the normalized 0-100
-# scale (rounded thirds of the scale), not sample quantiles: the same
-# cut points apply to any future extract.
-ENGAGEMENT_BANDS = [(0.0, 40.0, "Low"), (40.0, 70.0, "Medium"), (70.0, 100.01, "High")]
-BURNOUT_BANDS = [(0.0, 40.0, "Low"), (40.0, 70.0, "Medium"), (70.0, 100.01, "High")]
+# scale (the halves and three-quarter marks of the scale), not sample
+# quantiles: the same cut points apply to any future extract. They are
+# the bands documented in the research paper and executive summary.
+ENGAGEMENT_BANDS = [(0.0, 50.0, "Low"), (50.0, 75.0, "Medium"), (75.0, 100.01, "High")]
 
 TIER_ORDER = ["Low", "Medium", "High"]
 DEPARTMENT_ORDER = ["Human Resources", "Research & Development", "Sales"]
@@ -120,7 +120,7 @@ def minmax(series: pd.Series, lo: float, hi: float) -> pd.Series:
     return scaled.clip(0.0, 100.0)
 
 
-def band(value: float, bands=BURNOUT_BANDS) -> str:
+def band(value: float, bands=ENGAGEMENT_BANDS) -> str:
     """Return the band label for a score."""
     for lo, hi, label in bands:
         if lo <= value < hi:
@@ -129,44 +129,47 @@ def band(value: float, bands=BURNOUT_BANDS) -> str:
 
 
 def burnout_score(row: pd.Series) -> float:
-    """Transparent 0-100 additive burnout risk score.
+    """0-100 Burnout Risk Score: overtime exposure plus depleted recovery.
 
-    Points (max 100):
-      * Overtime             Yes 40 / No 10
-      * Work-life balance    1:40  2:30  3:15  4:0
-      * Job satisfaction     1:5   2:3   else 0
-      * Environment sat.     1:5   2:3   else 0
-      * Commute >= 15 km     +5
-      * >= 4 yrs since promo +5
-
-    Overtime and work-life balance carry 70 of the 100 points, so every
-    employee working overtime with WLB <= 2 lands in the High tier by
-    construction. High tier = score >= 70.
+    Half the scale is overtime (Yes 50 / No 0); the other half is
+    recovery deficit, (4 - WorkLifeBalance) / 3 * 50, so WLB 1 costs the
+    full 50 points, 2 costs 33.3, 3 costs 16.7 and 4 costs none. An
+    employee working overtime with WLB = 1 scores 100.
     """
-    score = 40.0 if row["OverTime"] == "Yes" else 10.0
-    score += {1: 40.0, 2: 30.0, 3: 15.0, 4: 0.0}[int(row["WorkLifeBalance"])]
-    score += {1: 5.0, 2: 3.0}.get(int(row["JobSatisfaction"]), 0.0)
-    score += {1: 5.0, 2: 3.0}.get(int(row["EnvironmentSatisfaction"]), 0.0)
-    if row["DistanceFromHome"] >= 15:
-        score += 5.0
-    if row["YearsSinceLastPromotion"] >= 4:
-        score += 5.0
-    return float(min(score, 100.0))
+    score = 50.0 if row["OverTime"] == "Yes" else 0.0
+    score += (4.0 - float(row["WorkLifeBalance"])) / 3.0 * 50.0
+    return float(min(max(score, 0.0), 100.0))
+
+
+def burnout_tier(row: pd.Series) -> str:
+    """Rule-based burnout tier, as documented in every deliverable.
+
+    High   = OverTime Yes AND WorkLifeBalance <= 2 (both signals present)
+    Medium = exactly one of the two signals
+    Low    = OverTime No AND WorkLifeBalance >= 3
+
+    The tier is a screening flag for group-level review, not a clinical
+    assessment, and it is independent of the continuous risk score.
+    """
+    overtime = row["OverTime"] == "Yes"
+    low_balance = float(row["WorkLifeBalance"]) <= 2
+    if overtime and low_balance:
+        return "High"
+    if overtime or low_balance:
+        return "Medium"
+    return "Low"
 
 
 def workload_stress(row: pd.Series) -> float:
-    """0-100 Workload Stress Indicator (overtime, travel, balance, commute).
+    """0-100 Workload Stress Indicator (overtime + business travel).
 
-    Overtime 45/5, travel 30/10/0 (frequent/rare/none), work-life balance
-    25/18/8/0 for levels 1-4, and commute >= 15 km adds 5. Capped at 100.
+    Overtime is half the scale (Yes 50 / No 0); travel contributes the
+    other half (Frequently 50 / Rarely 25 / Non-Travel 0).
     """
-    score = 45.0 if row["OverTime"] == "Yes" else 5.0
-    score += {"Travel_Frequently": 30.0, "Travel_Rarely": 10.0, "Non-Travel": 0.0}[
+    score = 50.0 if row["OverTime"] == "Yes" else 0.0
+    score += {"Travel_Frequently": 50.0, "Travel_Rarely": 25.0, "Non-Travel": 0.0}[
         row["BusinessTravel"]
     ]
-    score += {1: 25.0, 2: 18.0, 3: 8.0, 4: 0.0}[int(row["WorkLifeBalance"])]
-    if row["DistanceFromHome"] >= 15:
-        score += 5.0
     return float(min(score, 100.0))
 
 
@@ -199,7 +202,9 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     )
     out["BurnoutScore"] = out.apply(burnout_score, axis=1)
     out["BurnoutTier"] = pd.Categorical(
-        [band(v) for v in out["BurnoutScore"]], categories=TIER_ORDER, ordered=True
+        [burnout_tier(r) for _, r in out.iterrows()],
+        categories=TIER_ORDER,
+        ordered=True,
     )
     out["WorkLifeBalanceIndex"] = minmax(out["WorkLifeBalance"], 1, 4)
     out["StabilityScore"] = out.apply(satisfaction_stability, axis=1)

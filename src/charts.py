@@ -65,9 +65,9 @@ def engagement_gauge(value: float, band: str) -> go.Figure:
                 bgcolor="rgba(148,163,184,0.06)",
                 borderwidth=0,
                 steps=[
-                    dict(range=[0, 40], color="rgba(52,211,153,0.05)"),
-                    dict(range=[40, 70], color="rgba(245,158,11,0.05)"),
-                    dict(range=[70, 100], color="rgba(251,113,133,0.05)"),
+                    dict(range=[0, 50], color="rgba(52,211,153,0.05)"),
+                    dict(range=[50, 75], color="rgba(245,158,11,0.05)"),
+                    dict(range=[75, 100], color="rgba(251,113,133,0.05)"),
                 ],
                 threshold=dict(
                     line=dict(color="#e2e8f0", width=2),
@@ -157,14 +157,14 @@ def engagement_histogram(df: pd.DataFrame) -> go.Figure:
             name="Employees",
         )
     )
-    for cut in (40, 70):
+    for cut in (50, 75):
         fig.add_vline(
             x=cut,
             line=dict(color="rgba(226,232,240,0.45)", width=1, dash="dash"),
         )
     fig.add_annotation(x=20, y=1, yref="paper", text="LOW", showarrow=False,
                        font=dict(color=T.GREEN, size=9))
-    fig.add_annotation(x=55, y=1, yref="paper", text="MEDIUM", showarrow=False,
+    fig.add_annotation(x=62, y=1, yref="paper", text="MEDIUM", showarrow=False,
                        font=dict(color=T.AMBER, size=9))
     fig.add_annotation(x=85, y=1, yref="paper", text="HIGH", showarrow=False,
                        font=dict(color=T.ROSE, size=9))

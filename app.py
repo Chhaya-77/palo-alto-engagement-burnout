@@ -160,9 +160,8 @@ if view.empty:
     st.stop()
 
 k = M.kpis(view)
-band_eng = "Low" if k["engagement"] < 40 else ("High" if k["engagement"] >= 70 else "Medium")
-band_burn = "Low" if k["burnout"] < 40 else ("High" if k["burnout"] >= 70 else "Medium")
-band_wlb = "Low" if k["wlb"] < 40 else ("High" if k["wlb"] >= 70 else "Medium")
+band_eng = "Low" if k["engagement"] < 50 else ("High" if k["engagement"] >= 75 else "Medium")
+band_wlb = "Low" if k["wlb"] < 50 else ("High" if k["wlb"] >= 75 else "Medium")
 
 st.markdown("<div style='height:0.7rem'></div>", unsafe_allow_html=True)
 k1, k2, k3, k4, k5 = st.columns(5, gap="small")
@@ -257,7 +256,7 @@ with tab1:
             )
             st.markdown(
                 f"""<div class="insight">
-                <b>{band_eng} engagement.</b> Low &lt; 40 · Medium 40-70 · High ≥ 70.
+                <b>{band_eng} engagement.</b> Low &lt; 50 · Medium 50-75 · High ≥ 75.
                 {(view['EngagementBand']=='Low').mean()*100:.1f}% of this group sits in the Low band
                 and {(view['EngagementBand']=='High').mean()*100:.1f}% in the High band.
                 </div>""",
@@ -373,7 +372,7 @@ with tab2:
         st.markdown(
             T.alert_card(
                 "Employees in the High burnout tier",
-                "Score ≥ 70. Every one of them works overtime.",
+                "Overtime and work-life balance ≤ 2. Both signals present.",
                 f"{k['high_burnout_n']:,.0f}",
             ),
             unsafe_allow_html=True,
@@ -414,7 +413,7 @@ with tab2:
         with st.container(border=True):
             st.markdown(
                 T.panel_header("Burnout score distribution",
-                               "Low ≤ 39 · Medium 40-69 · High ≥ 70"),
+                               "50 points overtime + 50 points recovery deficit; tiers follow the rule above"),
                 unsafe_allow_html=True,
             )
             st.plotly_chart(C.burnout_histogram(view), width="stretch", theme=None,
@@ -594,7 +593,7 @@ with tab4:
         st.markdown(
             T.alert_card(
                 "Low engagement alerts",
-                "Engagement Index below 40 — start a check-in.",
+                "Engagement Index below 50 — start a check-in.",
                 f"{len(low_eng):,}",
                 warn=True,
             ),
@@ -604,7 +603,7 @@ with tab4:
         st.markdown(
             T.alert_card(
                 "High burnout alerts",
-                "Burnout score ≥ 70 — reduce load now.",
+                "High burnout tier — overtime plus poor work-life balance.",
                 f"{len(high_burn):,}",
             ),
             unsafe_allow_html=True,
@@ -687,7 +686,7 @@ with tab4:
             )
 
     export = watch[
-        (watch["BurnoutTier"] == "High") | (watch["EngagementIndex"] < 40)
+        (watch["BurnoutTier"] == "High") | (watch["EngagementIndex"] < 50)
     ].copy()
     st.download_button(
         "Download watchlist CSV",
