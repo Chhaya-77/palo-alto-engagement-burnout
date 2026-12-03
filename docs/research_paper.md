@@ -35,7 +35,7 @@ All derived features are computed once in `src/data_prep.py` and aggregated in `
 
 The Engagement Index combines four equal-weighted 1–4 ratings: `JobInvolvement`, `JobSatisfaction`, `EnvironmentSatisfaction`, and `RelationshipSatisfaction`. Each row's mean rating (`m`) is rescaled onto a 0 to 100 scale:
 
-$$\text{Engagement Index} = \operatorname{round}\!\left(\frac{m - 1}{3} \times 100,\; 6\right)$$
+$$\text{Engagement Index} = \text{round}\left(\frac{m - 1}{3} \times 100, 6\right)$$
 
 Employees are grouped into three bands: **Low** (`< 50`), **Medium** (`50 to < 75`), and **High** (`>= 75`).
 
