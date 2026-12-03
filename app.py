@@ -5,6 +5,7 @@ Run with:  streamlit run app.py
 from __future__ import annotations
 
 import importlib
+import os
 
 import pandas as pd
 import streamlit as st
@@ -13,8 +14,20 @@ from src import charts as C
 from src import metrics as M
 from src import theme as T
 
-if not hasattr(C, "tenure_area_line"):
-    importlib.reload(C)
+
+def _sync_module(mod, min_rev: int) -> None:
+    path = getattr(mod, "__file__", None)
+    mtime = os.path.getmtime(path) if path and os.path.exists(path) else None
+    if getattr(mod, "_REV", 0) < min_rev or (
+        mtime is not None and getattr(mod, "_LOADED_MTIME", mtime) != mtime
+    ):
+        importlib.reload(mod)
+    if mtime is not None:
+        mod._LOADED_MTIME = os.path.getmtime(path)
+
+
+_sync_module(T, 2)
+_sync_module(C, 2)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     SATISFACTION_COLS,

@@ -10,6 +10,8 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
+_REV = 2
+
 
 # --------------------------------------------------------------- helpers
 def _glow(fig: go.Figure, x, y, color: str, width: float = 3.0) -> None:
@@ -437,10 +439,10 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
     y_labels = ["No overtime", "Overtime"]
     heatmap_scale = [
         [0.0, "#0b1a2b"],
-        [0.35, "#0e3a52"],
-        [0.65, "#0e6485"],
-        [0.85, "#0891b2"],
-        [1.0, "#06b6d4"],
+        [0.35, "#0d2f47"],
+        [0.65, "#0e4d6c"],
+        [0.85, "#0e6685"],
+        [1.0, "#0891b2"],
     ]
     fig = go.Figure(
         go.Heatmap(
@@ -472,13 +474,12 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
             if pd.isna(v):
                 continue
             n = int(counts.iloc[i, j])
-            txt_color = "#0b1220" if v >= 62.0 else "#f1f5f9"
             fig.add_annotation(
                 x=x_lbl,
                 y=y_lbl,
                 text=f"<b>{v:.1f}</b><br><span style='font-size:9px'>{n} people</span>",
                 showarrow=False,
-                font=dict(size=11, color=txt_color),
+                font=dict(size=11, color="#f8fafc"),
             )
     fig.update_layout(
         height=300,
