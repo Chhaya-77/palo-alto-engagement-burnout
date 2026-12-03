@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 3
+_REV = 4
 
 
 # --------------------------------------------------------------- helpers
@@ -100,18 +100,41 @@ RADAR_LABELS = {
 
 def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None) -> go.Figure:
     """Radar of the four satisfaction dimensions (current vs org baseline)."""
-    cats = [RADAR_LABELS.get(c, SATISFACTION_LABELS[c]) for c in sat_df["item"]]
+    org_map = (
+        dict(zip(org_df["item"], org_df["mean"])) if org_df is not None else {}
+    )
+    is_filtered = any(
+        abs(float(row["mean"]) - float(org_map.get(row["item"], row["mean"]))) >= 0.01
+        for _, row in sat_df.iterrows()
+    )
+    cats = []
+    for _, row in sat_df.iterrows():
+        lbl = RADAR_LABELS.get(row["item"], SATISFACTION_LABELS[row["item"]])
+        if is_filtered and row["item"] in org_map:
+            detail = (
+                f"<b style='color:#22d3ee'>{row['mean']:.2f}</b>"
+                f" <span style='color:#94a3b8'>(org {org_map[row['item']]:.2f})</span>"
+            )
+        else:
+            detail = (
+                f"<b style='color:#22d3ee'>{row['mean']:.2f}</b>"
+                f" <span style='color:#8fa3bf'>({row['favourable_pct']:.0f}% fav)</span>"
+            )
+        cats.append(f"{lbl}<br>{detail}")
     values = sat_df["mean"].tolist()
     fig = go.Figure()
     if org_df is not None:
+        org_vals = org_df["mean"].tolist()
         fig.add_trace(
             go.Scatterpolar(
-                r=org_df["mean"].tolist() + [org_df["mean"].tolist()[0]],
+                r=org_vals + [org_vals[0]],
                 theta=cats + [cats[0]],
-                mode="lines",
-                line=dict(color="rgba(148,163,184,0.55)", width=1.4, dash="dot"),
+                mode="lines+markers",
+                line=dict(color="rgba(226,232,240,0.65)", width=1.8, dash="dot"),
+                marker=dict(size=4, color="rgba(226,232,240,0.75)"),
                 name="Organisation",
-                hovertemplate="%{theta}<br>Org mean %{r:.2f}<extra></extra>",
+                customdata=org_vals + [org_vals[0]],
+                hovertemplate="%{theta}<br>Org mean %{customdata:.2f} / 4<extra></extra>",
             )
         )
     fig.add_trace(
@@ -119,51 +142,56 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
             r=values + [values[0]],
             theta=cats + [cats[0]],
             mode="lines+markers",
-            line=dict(color=T.CYAN, width=2.6),
-            marker=dict(size=7, color=T.CYAN, line=dict(color="#0b1220", width=2)),
+            line=dict(color=T.CYAN, width=2.8),
+            marker=dict(size=8, color=T.CYAN, line=dict(color="#0b1220", width=2)),
             fill="toself",
-            fillcolor="rgba(34,211,238,0.16)",
+            fillcolor="rgba(34,211,238,0.18)",
             name="Filtered group",
             hovertemplate="%{theta}<br>Mean %{r:.2f} / 4<extra></extra>",
         )
     )
     fig.update_layout(
-        height=340,
+        height=370,
         polar=dict(
             bgcolor="rgba(15,23,42,0.35)",
-            domain=dict(x=[0.12, 0.88], y=[0.06, 0.78]),
+            domain=dict(x=[0.18, 0.82], y=[0.08, 0.78]),
             radialaxis=dict(
                 range=[1, 4],
                 tickvals=[1, 2, 3, 4],
+                angle=45,
+                tickangle=45,
                 tickfont=dict(color=T.MUTED, size=9),
                 gridcolor="rgba(148,163,184,0.14)",
                 linecolor="rgba(148,163,184,0.2)",
             ),
             angularaxis=dict(
-                tickfont=dict(color="#cbd5e1", size=10),
+                tickfont=dict(color="#e2e8f0", size=10),
                 gridcolor="rgba(148,163,184,0.12)",
                 linecolor="rgba(148,163,184,0.2)",
             ),
         ),
-        margin=dict(l=48, r=48, t=54, b=36),
+        margin=dict(l=72, r=72, t=54, b=46),
         showlegend=True,
-        legend=dict(orientation="h", y=1.10, x=0.0, xanchor="left"),
+        legend=dict(orientation="h", y=1.12, x=0.0, xanchor="left"),
     )
     return fig
 
 
 # ---------------------------------------------------------- distributions
 def engagement_histogram(df: pd.DataFrame) -> go.Figure:
-    """Engagement distribution with band thresholds drawn on top."""
+    """Engagement distribution with band thresholds and counts drawn on top."""
     fig = go.Figure()
     fig.add_trace(
         go.Histogram(
             x=df["EngagementIndex"],
-            nbinsx=24,
+            nbinsx=15,
             marker=dict(
                 color="rgba(34,211,238,0.62)",
                 line=dict(color="rgba(165,243,252,0.55)", width=0.6),
             ),
+            texttemplate="%{y}",
+            textposition="outside",
+            textfont=dict(color=T.MUTED, size=9),
             hovertemplate="Engagement %{x:.0f}<br>%{y} employees<extra></extra>",
             name="Employees",
         )
@@ -173,44 +201,73 @@ def engagement_histogram(df: pd.DataFrame) -> go.Figure:
             x=cut,
             line=dict(color="rgba(226,232,240,0.45)", width=1, dash="dash"),
         )
-    fig.add_annotation(x=20, y=1, yref="paper", text="LOW", showarrow=False,
-                       font=dict(color=T.GREEN, size=9))
-    fig.add_annotation(x=62, y=1, yref="paper", text="MEDIUM", showarrow=False,
-                       font=dict(color=T.AMBER, size=9))
-    fig.add_annotation(x=85, y=1, yref="paper", text="HIGH", showarrow=False,
-                       font=dict(color=T.ROSE, size=9))
+    mean_val = float(df["EngagementIndex"].mean()) if len(df) else 0.0
+    fig.add_vline(
+        x=mean_val,
+        line=dict(color=T.CYAN, width=1.4, dash="dot"),
+        annotation_text=f"mean {mean_val:.1f}",
+        annotation_font=dict(color="#a5f3fc", size=9),
+        annotation_position="top right",
+    )
+    low_pct = float((df["EngagementBand"] == "Low").mean() * 100) if len(df) else 0.0
+    med_pct = float((df["EngagementBand"] == "Medium").mean() * 100) if len(df) else 0.0
+    high_pct = float((df["EngagementBand"] == "High").mean() * 100) if len(df) else 0.0
+    fig.add_annotation(x=24, y=1.02, yref="paper", text=f"LOW ({low_pct:.0f}%)",
+                       showarrow=False, font=dict(color=T.GREEN, size=9))
+    fig.add_annotation(x=62.5, y=1.02, yref="paper", text=f"MEDIUM ({med_pct:.0f}%)",
+                       showarrow=False, font=dict(color=T.AMBER, size=9))
+    fig.add_annotation(x=88, y=1.02, yref="paper", text=f"HIGH ({high_pct:.0f}%)",
+                       showarrow=False, font=dict(color=T.ROSE, size=9))
     fig.update_layout(
         height=300,
         bargap=0.06,
         xaxis=dict(title="Engagement Index (0-100)", range=[-2, 102]),
         yaxis=dict(title="Employees"),
         showlegend=False,
-        margin=dict(l=10, r=10, t=30, b=10),
+        margin=dict(l=10, r=10, t=34, b=10),
     )
     return fig
 
 
 def burnout_histogram(df: pd.DataFrame) -> go.Figure:
-    """Burnout score distribution coloured by tier."""
+    """Burnout score distribution coloured by tier with total counts per score."""
+    work = df.copy()
+    work["_score"] = work["BurnoutScore"].round(1)
+    scores = sorted(work["_score"].unique())
+    labels = [f"{s:.0f}" for s in scores]
+    totals = work.groupby("_score").size().reindex(scores, fill_value=0)
     fig = go.Figure()
     for tier in ["Low", "Medium", "High"]:
-        sub = df[df["BurnoutTier"] == tier]
+        sub = work[work["BurnoutTier"] == tier]
+        counts = sub.groupby("_score").size().reindex(scores, fill_value=0)
         fig.add_trace(
-            go.Histogram(
-                x=sub["BurnoutScore"],
-                nbinsx=20,
+            go.Bar(
+                x=labels,
+                y=counts.values,
                 name=tier,
-                marker=dict(color=T.TIER_COLORS[tier], opacity=0.85),
+                marker=dict(color=T.TIER_COLORS[tier], opacity=0.88,
+                            line=dict(color="#0b1220", width=0.8)),
+                text=[f"{int(v)}" if v > 0 else "" for v in counts.values],
+                textposition="inside",
+                insidetextanchor="middle",
+                textfont=dict(color="#0b1220", size=9),
                 hovertemplate="Score %{x}<br>%{y} employees<extra>" + tier + "</extra>",
             )
         )
+    for lbl, tot in zip(labels, totals.values):
+        if tot > 0:
+            fig.add_annotation(
+                x=lbl, y=int(tot), yshift=9,
+                text=f"{int(tot):,}", showarrow=False,
+                font=dict(color=T.MUTED, size=9),
+            )
+    max_tot = int(totals.max()) if len(totals) else 10
     fig.update_layout(
         barmode="stack",
-        height=280,
-        bargap=0.05,
+        height=285,
         xaxis=dict(title="Burnout Risk Score (0-100)"),
-        yaxis=dict(title="Employees"),
-        margin=dict(l=10, r=10, t=34, b=10),
+        yaxis=dict(title="Employees", range=[0, max_tot * 1.15]),
+        margin=dict(l=10, r=10, t=36, b=10),
     )
     return fig
 
@@ -227,16 +284,22 @@ def attrition_donut(df: pd.DataFrame) -> go.Figure:
                 colors=["rgba(34,211,238,0.85)", "rgba(251,113,133,0.9)"],
                 line=dict(color="#0b1220", width=2),
             ),
-            textinfo="percent",
-            textfont=dict(color="#0b1220", size=11),
-            hovertemplate="%{label}: %{value} employees (%{percent})<extra></extra>",
+            texttemplate="<b>%{label}</b><br>%{percent}",
+            insidetextfont=dict(color="#0b1220", size=10),
+            outsidetextfont=dict(color=T.TEXT, size=10),
+            hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
             sort=False,
             direction="clockwise",
         )
     )
     rate = df["Attrition"].mean() * 100 if len(df) else 0
+    left_n = int(counts.get("Left", 0))
+    total_n = int(len(df))
     fig.add_annotation(
-        text=f"<b>{rate:.1f}%</b><br><span style='font-size:10px;color:#8fa3bf'>attrition</span>",
+        text=(
+            f"<b>{rate:.1f}%</b><br>"
+            f"<span style='font-size:10px;color:#8fa3bf'>{left_n:,} of {total_n:,} left</span>"
+        ),
         x=0.5, y=0.5, showarrow=False, font=dict(color="#f8fafc", size=20),
     )
     fig.update_layout(
@@ -266,7 +329,7 @@ def department_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
                 showscale=False,
                 line=dict(color="rgba(165,243,252,0.35)", width=0.8),
             ),
-            text=[f"{v:.1f}" for v in grp["engagement"]],
+            text=[f"{v:.1f}  (n={int(n):,})" for v, n in zip(grp["engagement"], grp["n"])],
             textposition="outside",
             textfont=dict(color="#e2e8f0", size=11),
             customdata=grp["n"],
@@ -380,6 +443,10 @@ def tier_share_bars(df: pd.DataFrame, column: str) -> go.Figure:
                 orientation="h",
                 name=tier,
                 marker=dict(color=T.TIER_COLORS[tier], line=dict(color="#0b1220", width=1)),
+                text=[f"{v:.0f}%" if v >= 7 else "" for v in ct[tier]],
+                textposition="inside",
+                insidetextanchor="middle",
+                textfont=dict(color="#0b1220", size=10),
                 hovertemplate="%{y}<br>" + tier + " %{x:.1f}%<extra></extra>",
             )
         )
@@ -409,6 +476,9 @@ def commute_bars(df: pd.DataFrame) -> go.Figure:
             y=grp["engagement"],
             name="Engagement",
             marker=dict(color="rgba(34,211,238,0.8)"),
+            text=[f"{v:.1f}" for v in grp["engagement"]],
+            textposition="outside",
+            textfont=dict(color="#a5f3fc", size=10),
             hovertemplate="%{x}<br>Engagement %{y:.1f}<extra></extra>",
         )
     )
@@ -418,6 +488,9 @@ def commute_bars(df: pd.DataFrame) -> go.Figure:
             y=grp["burnout"],
             name="Burnout risk",
             marker=dict(color="rgba(251,113,133,0.72)"),
+            text=[f"{v:.1f}" for v in grp["burnout"]],
+            textposition="outside",
+            textfont=dict(color=T.ROSE, size=10),
             hovertemplate="%{x}<br>Burnout %{y:.1f}<extra></extra>",
         )
     )
@@ -573,6 +646,7 @@ def dept_role_sunburst(df: pd.DataFrame) -> go.Figure:
             branchvalues="total",
             marker=dict(colors=colors, line=dict(color="#0b1220", width=1.5)),
             textfont=dict(color="#e2e8f0", size=10),
+            textinfo="label+value",
             insidetextorientation="radial",
             hovertemplate="<b>%{label}</b><br>%{value} employees<extra></extra>",
             maxdepth=3,
@@ -599,18 +673,24 @@ def career_lines(df: pd.DataFrame, column: str, x_order: list[str]) -> go.Figure
     _glow(fig, x, grp["burnout"], T.ROSE, 2.4)
     fig.add_trace(
         go.Scatter(
-            x=x, y=grp["engagement"], mode="lines+markers", name="Engagement",
+            x=x, y=grp["engagement"], mode="lines+markers+text", name="Engagement",
             line=dict(color=T.CYAN, width=3, shape="spline"),
             marker=dict(size=8, color=T.CYAN, line=dict(color="#0b1220", width=2)),
+            text=[f"{v:.1f}" if pd.notna(v) else "" for v in grp["engagement"]],
+            textposition="top center",
+            textfont=dict(color="#a5f3fc", size=10),
             customdata=grp["n"],
             hovertemplate="%{x}<br>Engagement %{y:.1f} · n=%{customdata}<extra></extra>",
         )
     )
     fig.add_trace(
         go.Scatter(
-            x=x, y=grp["burnout"], mode="lines+markers", name="Burnout risk",
+            x=x, y=grp["burnout"], mode="lines+markers+text", name="Burnout risk",
             line=dict(color=T.ROSE, width=2.6, dash="dot", shape="spline"),
             marker=dict(size=7, color=T.ROSE, line=dict(color="#0b1220", width=2)),
+            text=[f"{v:.1f}" if pd.notna(v) else "" for v in grp["burnout"]],
+            textposition="bottom center",
+            textfont=dict(color=T.ROSE, size=10),
             hovertemplate="%{x}<br>Burnout %{y:.1f}<extra></extra>",
         )
     )
@@ -1005,15 +1085,20 @@ def tier_donut(df: pd.DataFrame) -> go.Figure:
             hole=0.7,
             marker=dict(colors=[T.TIER_COLORS[t] for t in counts.index],
                         line=dict(color="#0b1220", width=2)),
-            textinfo="percent",
-            textfont=dict(color="#0b1220", size=10),
-            hovertemplate="%{label}: %{value} employees (%{percent})<extra></extra>",
+            texttemplate="<b>%{label}</b><br>%{percent}",
+            insidetextfont=dict(color="#0b1220", size=10),
+            outsidetextfont=dict(color=T.TEXT, size=10),
+            hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
             sort=False,
         )
     )
     high = counts.get("High", 0)
+    high_pct = (high / len(df) * 100) if len(df) else 0.0
     fig.add_annotation(
-        text=f"<b>{high:,.0f}</b><br><span style='font-size:10px;color:#8fa3bf'>high risk</span>",
+        text=(
+            f"<b>{high:,.0f}</b><br>"
+            f"<span style='font-size:10px;color:#8fa3bf'>high risk ({high_pct:.1f}%)</span>"
+        ),
         x=0.5, y=0.5, showarrow=False, font=dict(color="#f8fafc", size=20),
     )
     fig.update_layout(height=290, margin=dict(l=8, r=8, t=16, b=26),
