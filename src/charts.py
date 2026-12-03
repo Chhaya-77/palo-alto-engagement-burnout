@@ -433,38 +433,58 @@ def commute_bars(df: pd.DataFrame) -> go.Figure:
 def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figure:
     """Heatmap of mean engagement across overtime x work-life balance."""
     z = matrix.values.astype(float)
-    text = [
-        [f"{v:.1f}<br><span style='font-size:9px'>{int(counts.iloc[i, j])} people</span>"
-         for j, v in enumerate(row)]
-        for i, row in enumerate(z)
+    x_labels = ["1 · Bad", "2 · Good", "3 · Better", "4 · Best"]
+    y_labels = ["No overtime", "Overtime"]
+    heatmap_scale = [
+        [0.0, "#0b1a2b"],
+        [0.35, "#0e3a52"],
+        [0.65, "#0e6485"],
+        [0.85, "#0891b2"],
+        [1.0, "#06b6d4"],
     ]
     fig = go.Figure(
         go.Heatmap(
             z=z,
-            x=["1 · Bad", "2 · Good", "3 · Better", "4 · Best"],
-            y=["No overtime", "Overtime"],
-            colorscale=T.SEQ_CYAN,
+            x=x_labels,
+            y=y_labels,
+            colorscale=heatmap_scale,
             zmin=45,
             zmax=70,
-            text=text,
-            texttemplate="%{text}",
-            textfont=dict(size=11, color="#e2e8f0"),
             hovertemplate="%{y} · WLB %{x}<br>Mean engagement %{z:.1f}<extra></extra>",
             colorbar=dict(
-                title=dict(text="Engagement", font=dict(color=T.MUTED, size=10)),
+                title=dict(
+                    text="Engagement",
+                    side="right",
+                    font=dict(color=T.MUTED, size=10),
+                ),
                 tickfont=dict(color=T.MUTED, size=9),
                 outlinewidth=0,
                 thickness=10,
+                len=0.92,
             ),
             xgap=3,
             ygap=3,
         )
     )
+    for i, y_lbl in enumerate(y_labels):
+        for j, x_lbl in enumerate(x_labels):
+            v = z[i, j]
+            if pd.isna(v):
+                continue
+            n = int(counts.iloc[i, j])
+            txt_color = "#0b1220" if v >= 62.0 else "#f1f5f9"
+            fig.add_annotation(
+                x=x_lbl,
+                y=y_lbl,
+                text=f"<b>{v:.1f}</b><br><span style='font-size:9px'>{n} people</span>",
+                showarrow=False,
+                font=dict(size=11, color=txt_color),
+            )
     fig.update_layout(
         height=300,
         xaxis=dict(title="Work-life balance level", side="bottom"),
         yaxis=dict(title=""),
-        margin=dict(l=82, r=10, t=20, b=10),
+        margin=dict(l=82, r=44, t=20, b=12),
     )
     return fig
 

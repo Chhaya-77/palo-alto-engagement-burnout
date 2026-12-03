@@ -207,13 +207,40 @@ CSS = f"""
   }}
   .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display: none; }}
   .stTabs [data-baseweb="tab"] {{
-    background: transparent; color: {MUTED}; border-radius: 10px 10px 0 0;
-    padding: 0.55rem 0.95rem; font-size: 0.86rem; font-weight: 500;
-    flex-shrink: 0; white-space: nowrap;
+    background: transparent !important;
+    color: {MUTED};
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.86rem;
+    font-weight: 500;
+    flex-shrink: 0;
+    white-space: nowrap;
   }}
-  .stTabs [aria-selected="true"] {{
-    color: {CYAN} !important; background: rgba(34,211,238,0.06) !important;
-    border-bottom: 2px solid {CYAN};
+  .stTabs [data-baseweb="tab"]:hover,
+  .stTabs [data-baseweb="tab"]:focus,
+  .stTabs [data-baseweb="tab"]:focus-visible,
+  .stTabs [data-baseweb="tab"]:active,
+  .stTabs [data-baseweb="tab"] * {{
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }}
+  .stTabs [aria-selected="true"],
+  .stTabs [aria-selected="true"]:hover,
+  .stTabs [aria-selected="true"]:focus,
+  .stTabs [aria-selected="true"]:focus-visible {{
+    color: {CYAN} !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    border-bottom: 2px solid {CYAN} !important;
+  }}
+  .stTabs [data-baseweb="tab-highlight"] {{
+    background-color: {CYAN} !important;
   }}
 
   /* Sidebar widgets */
