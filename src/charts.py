@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 7
+_REV = 8
 
 
 # --------------------------------------------------------------- helpers
@@ -738,6 +738,100 @@ def dept_role_risk_bars(df: pd.DataFrame) -> go.Figure:
         yaxis=dict(title=""),
         legend=dict(orientation="h", y=1.08),
         margin=dict(l=10, r=16, t=34, b=10),
+    )
+    return fig
+
+
+def dept_role_risk_matrix(df: pd.DataFrame) -> go.Figure:
+    """Bubble matrix: Dept · Role rows x Burnout tier columns, sized by headcount."""
+    if df.empty:
+        return _empty()
+    dept_short = {
+        "Research & Development": "R&D",
+        "Human Resources": "HR",
+        "Sales": "Sales",
+    }
+    ct = (
+        df.groupby(["Department", "JobRole", "BurnoutTier"], observed=True)
+        .size()
+        .unstack(fill_value=0)
+        .reindex(columns=["High", "Medium", "Low"], fill_value=0)
+        .reset_index()
+    )
+    ct["Total"] = ct[["High", "Medium", "Low"]].sum(axis=1)
+    ct["Label"] = [
+        f"{dept_short.get(d, d)} · {r}  (n={int(t)})"
+        for d, r, t in zip(ct["Department"], ct["JobRole"], ct["Total"])
+    ]
+    ct = ct.sort_values(["High", "Total"], ascending=[True, True]).reset_index(drop=True)
+
+    max_cell = max(1, int(ct[["High", "Medium", "Low"]].to_numpy().max()))
+    fig = go.Figure()
+    tiers = [("High", 0, T.ROSE), ("Medium", 1, T.AMBER), ("Low", 2, T.GREEN)]
+
+    for tier, col_x, color in tiers:
+        vals = ct[tier].to_numpy(dtype=float)
+        pcts = (vals / ct["Total"].to_numpy(dtype=float) * 100.0)
+        sizes = np.where(vals > 0, np.clip(np.sqrt(vals / max_cell) * 28.0, 8.0, 28.0), 5.0)
+        opacities = np.where(vals > 0, 0.88, 0.18)
+
+        fig.add_trace(
+            go.Scatter(
+                x=[col_x - 0.18] * len(ct),
+                y=ct["Label"],
+                mode="markers",
+                name=f"{tier} risk",
+                marker=dict(
+                    size=sizes,
+                    color=color,
+                    opacity=opacities.tolist(),
+                    line=dict(color="#0b1220", width=1.4),
+                ),
+                customdata=np.stack([vals, pcts, ct["Total"]], axis=1),
+                hovertemplate=(
+                    "<b>%{y}</b><br>"
+                    + tier
+                    + " risk: %{customdata[0]:.0f} employees (%{customdata[1]:.1f}% of %{customdata[2]:.0f})<extra></extra>"
+                ),
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[col_x - 0.02] * len(ct),
+                y=ct["Label"],
+                mode="text",
+                text=[
+                    f"{int(v)} ({p:.0f}%)" if v > 0 else "0"
+                    for v, p in zip(vals, pcts)
+                ],
+                textposition="middle right",
+                textfont=dict(
+                    color=[T.TEXT if v > 0 else T.MUTED for v in vals],
+                    size=10,
+                ),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+
+    fig.update_layout(
+        height=max(340, 34 * len(ct) + 84),
+        xaxis=dict(
+            range=[-0.45, 2.65],
+            tickvals=[0, 1, 2],
+            ticktext=["High risk", "Medium risk", "Low risk"],
+            side="top",
+            showgrid=False,
+            zeroline=False,
+            tickfont=dict(color="#e2e8f0", size=11),
+        ),
+        yaxis=dict(
+            title="",
+            showgrid=True,
+            gridcolor="rgba(148,163,184,0.10)",
+        ),
+        showlegend=False,
+        margin=dict(l=10, r=16, t=44, b=12),
     )
     return fig
 

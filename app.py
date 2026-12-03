@@ -27,7 +27,7 @@ def _sync_module(mod, min_rev: int) -> None:
 
 
 _sync_module(T, 2)
-_sync_module(C, 7)
+_sync_module(C, 8)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     SATISFACTION_COLS,
@@ -469,10 +469,10 @@ with tab2:
     with st.container(border=True):
         st.markdown(
             T.panel_header("Where risk concentrates",
-                           "Headcount by department and role, ranked by High burnout count"),
+                           "Headcount & share matrix across burnout tiers, ranked by High risk"),
             unsafe_allow_html=True,
         )
-        st.plotly_chart(C.dept_role_risk_bars(view), width="stretch", theme=None,
+        st.plotly_chart(C.dept_role_risk_matrix(view), width="stretch", theme=None,
                         config={"displayModeBar": False})
 
 # ================================================= 3 · ROLE & CAREER STAGE
