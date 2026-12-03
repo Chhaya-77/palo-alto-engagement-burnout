@@ -381,7 +381,7 @@ def build_with_reportlab(source_text: str) -> int:
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(muted)
         canvas.drawString(21 * mm, A4[1] - 13 * mm, "Palo Alto Networks  ·  Engagement & Burnout")
-        canvas.drawRightString(A4[0] - 21 * mm, A4[1] - 13 * mm, "Chhaya")
+        canvas.drawRightString(A4[0] - 21 * mm, A4[1] - 13 * mm, "People Analytics")
         canvas.drawCentredString(A4[0] / 2.0, 12 * mm, f"Page {page_num}")
         canvas.restoreState()
 
