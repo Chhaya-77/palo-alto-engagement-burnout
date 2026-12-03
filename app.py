@@ -30,7 +30,7 @@ def _sync_module(mod, min_rev: int) -> None:
 _sync_module(D, 2)
 _sync_module(M, 2)
 _sync_module(T, 3)
-_sync_module(C, 10)
+_sync_module(C, 11)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     ROLE_TENURE_LABELS,

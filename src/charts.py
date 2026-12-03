@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS, TENURE_LABELS
 
-_REV = 10
+_REV = 11
 
 
 # --------------------------------------------------------------- helpers
@@ -362,8 +362,8 @@ def department_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
     x_hi = 75.0 if max_bar <= 62.0 else min(115.0, float(int((max_bar + 18) // 5 * 5)))
     fig.update_layout(
         height=260,
-        xaxis=dict(range=[0, x_hi], title="Engagement Index"),
-        yaxis=dict(title=""),
+        xaxis=dict(range=[0, x_hi], title="Engagement Index (0-100)"),
+        yaxis=dict(title="Department"),
         showlegend=False,
         margin=dict(l=10, r=24, t=24, b=10),
     )
@@ -439,7 +439,7 @@ def role_engagement_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
     fig.update_layout(
         height=390,
         xaxis=dict(range=[lo, hi], title="Engagement Index (axis zoomed)"),
-        yaxis=dict(title=""),
+        yaxis=dict(title="Job role"),
         showlegend=False,
         margin=dict(l=10, r=20, t=26, b=10),
     )
@@ -468,11 +468,12 @@ def tier_share_bars(df: pd.DataFrame, column: str) -> go.Figure:
                 hovertemplate="%{y}<br>" + tier + " %{x:.1f}%<extra></extra>",
             )
         )
+    y_label = {"JobRole": "Job role", "Department": "Department"}.get(column, column)
     fig.update_layout(
         barmode="stack",
         height=340,
         xaxis=dict(title="Share of employees (%)", range=[0, 100]),
-        yaxis=dict(title=""),
+        yaxis=dict(title=y_label),
         legend=dict(orientation="h", y=1.08),
         margin=dict(l=10, r=10, t=34, b=10),
     )
@@ -515,7 +516,7 @@ def commute_bars(df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         barmode="group",
         height=280,
-        yaxis=dict(title="Score (0-100)", range=[0, 100]),
+        yaxis=dict(title="Engagement & Burnout Score (0-100)", range=[0, 100]),
         xaxis=dict(title="Commute distance"),
         margin=dict(l=10, r=10, t=30, b=10),
     )
@@ -569,7 +570,7 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
     fig.update_layout(
         height=300,
         xaxis=dict(title="Work-life balance level", side="bottom"),
-        yaxis=dict(title=""),
+        yaxis=dict(title="Overtime status"),
         margin=dict(l=82, r=44, t=20, b=12),
     )
     return fig
@@ -607,8 +608,8 @@ def stayed_vs_left_bars(by_status: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         barmode="group",
         height=285,
-        yaxis=dict(title="Score (0-100)", range=[0, 78]),
-        xaxis=dict(title=""),
+        yaxis=dict(title="Mean Score (0-100)", range=[0, 78]),
+        xaxis=dict(title="Well-being & risk dimension"),
         legend=dict(orientation="h", y=1.14, x=0.0),
         margin=dict(l=10, r=10, t=40, b=10),
     )
@@ -669,8 +670,8 @@ def travel_overtime_bars(df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         barmode="group",
         height=285,
-        yaxis=dict(title="Score (0-100)", range=[0, 82]),
-        xaxis=dict(title=""),
+        yaxis=dict(title="Engagement & Burnout Score (0-100)", range=[0, 82]),
+        xaxis=dict(title="Business travel frequency"),
         legend=dict(orientation="h", y=1.14, x=0.0),
         margin=dict(l=10, r=10, t=40, b=16),
     )
@@ -752,6 +753,7 @@ def dept_role_risk_matrix(df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         height=max(340, 34 * len(ct) + 84),
         xaxis=dict(
+            title="Burnout risk tier",
             range=[-0.45, 2.65],
             tickvals=[0, 1, 2],
             ticktext=["High risk", "Medium risk", "Low risk"],
@@ -761,12 +763,12 @@ def dept_role_risk_matrix(df: pd.DataFrame) -> go.Figure:
             tickfont=dict(color="#e2e8f0", size=11),
         ),
         yaxis=dict(
-            title="",
+            title="Department · Job role",
             showgrid=True,
             gridcolor="rgba(148,163,184,0.10)",
         ),
         showlegend=False,
-        margin=dict(l=10, r=16, t=44, b=12),
+        margin=dict(l=10, r=16, t=58, b=12),
     )
     return fig
 
@@ -809,11 +811,16 @@ def career_lines(df: pd.DataFrame, column: str, x_order: list[str]) -> go.Figure
             hovertemplate="%{x}<br>Burnout %{y:.1f}<extra></extra>",
         )
     )
+    x_title = {
+        "RoleTenureBand": "Years in current role",
+        "TenureBand": "Years at company",
+        "PromotionBand": "Years since last promotion",
+    }.get(column, column)
     fig.update_layout(
         height=300,
-        yaxis=dict(title="Score (0-100)", range=[25, 75]),
-        xaxis=dict(title=""),
-        margin=dict(l=10, r=10, t=40, b=10),
+        yaxis=dict(title="Engagement & Burnout Score (0-100)", range=[25, 75]),
+        xaxis=dict(title=x_title),
+        margin=dict(l=10, r=10, t=40, b=14),
         hovermode="x unified",
     )
     return fig
@@ -865,7 +872,10 @@ def tenure_area_line(df: pd.DataFrame) -> alt.Chart:
         sort=x_order,
         scale=alt.Scale(domain=x_order, paddingInner=0.15, paddingOuter=0.25),
         axis=alt.Axis(
-            title=None,
+            title="Years at company",
+            titleColor=T.MUTED,
+            titleFontSize=11,
+            titlePadding=8,
             labelAngle=0,
             labelColor=T.MUTED,
             labelFontSize=11,
@@ -877,7 +887,7 @@ def tenure_area_line(df: pd.DataFrame) -> alt.Chart:
     )
     y_scale = alt.Scale(domain=[y_lo, y_hi], nice=False)
     y_axis = alt.Axis(
-        title="Score (0-100)",
+        title="Engagement & Burnout Score (0-100)",
         titleColor=T.MUTED,
         titleFontSize=11,
         labelColor=T.MUTED,
@@ -1029,10 +1039,10 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
         frames=[go.Frame(data=frame(lv), name=str(lv)) for lv in levels],
     )
     fig.update_layout(
-        height=395,
-        yaxis=dict(title="Mean engagement", range=[0, 75], automargin=True),
-        xaxis=dict(title=""),
-        margin=dict(l=48, r=12, t=52, b=110),
+        height=405,
+        yaxis=dict(title="Engagement Index (0-100)", range=[0, 75], automargin=True),
+        xaxis=dict(title="Department"),
+        margin=dict(l=48, r=12, t=52, b=132),
         updatemenus=[
             dict(
                 type="buttons",
@@ -1066,7 +1076,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
             dict(
                 type="buttons",
                 direction="right",
-                x=0.0, y=-0.16, xanchor="left",
+                x=0.0, y=-0.24, xanchor="left",
                 showactive=True,
                 bgcolor="rgba(15,23,42,0.92)",
                 bordercolor="rgba(34,211,238,0.30)",
@@ -1086,7 +1096,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
     )
     fig.add_annotation(
         text="Job level 1 → 5 · press play or pick a level",
-        x=0.0, y=-0.42, xref="paper", yref="paper", showarrow=False,
+        x=0.0, y=-0.50, xref="paper", yref="paper", showarrow=False,
         font=dict(color=T.MUTED, size=9),
     )
     return fig
@@ -1137,7 +1147,7 @@ def promotion_gap(df: pd.DataFrame) -> go.Figure:
     )
     fig.update_layout(
         height=300,
-        yaxis=dict(title="Score (0-100)", range=[0, 100]),
+        yaxis=dict(title="Engagement & Burnout Score (0-100)", range=[0, 100]),
         xaxis=dict(title="Years since last promotion"),
         margin=dict(l=10, r=10, t=40, b=10),
         legend=dict(orientation="h", y=1.14),
