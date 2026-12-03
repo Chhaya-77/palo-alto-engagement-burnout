@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 4
+_REV = 5
 
 
 # --------------------------------------------------------------- helpers
@@ -151,10 +151,10 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
         )
     )
     fig.update_layout(
-        height=370,
+        height=295,
         polar=dict(
             bgcolor="rgba(15,23,42,0.35)",
-            domain=dict(x=[0.18, 0.82], y=[0.08, 0.78]),
+            domain=dict(x=[0.16, 0.84], y=[0.06, 0.80]),
             radialaxis=dict(
                 range=[1, 4],
                 tickvals=[1, 2, 3, 4],
@@ -170,9 +170,9 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
                 linecolor="rgba(148,163,184,0.2)",
             ),
         ),
-        margin=dict(l=72, r=72, t=54, b=46),
+        margin=dict(l=54, r=54, t=42, b=30),
         showlegend=True,
-        legend=dict(orientation="h", y=1.12, x=0.0, xanchor="left"),
+        legend=dict(orientation="h", y=1.14, x=0.0, xanchor="left"),
     )
     return fig
 
@@ -180,19 +180,27 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
 # ---------------------------------------------------------- distributions
 def engagement_histogram(df: pd.DataFrame) -> go.Figure:
     """Engagement distribution with band thresholds and counts drawn on top."""
+    vals = df["EngagementIndex"]
+    edges = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100.01]
+    counts, _ = np.histogram(vals, bins=edges)
+    centers = [5 + 10 * i for i in range(10)]
+    bin_labels = [f"{i * 10}–{(i + 1) * 10}" for i in range(10)]
+    max_y = int(counts.max()) if len(counts) else 10
     fig = go.Figure()
     fig.add_trace(
-        go.Histogram(
-            x=df["EngagementIndex"],
-            nbinsx=15,
+        go.Bar(
+            x=centers,
+            y=counts,
+            width=9.2,
             marker=dict(
                 color="rgba(34,211,238,0.62)",
                 line=dict(color="rgba(165,243,252,0.55)", width=0.6),
             ),
-            texttemplate="%{y}",
+            text=[str(int(c)) if c > 0 else "" for c in counts],
             textposition="outside",
             textfont=dict(color=T.MUTED, size=9),
-            hovertemplate="Engagement %{x:.0f}<br>%{y} employees<extra></extra>",
+            customdata=bin_labels,
+            hovertemplate="Score %{customdata}<br>%{y} employees<extra></extra>",
             name="Employees",
         )
     )
@@ -201,30 +209,37 @@ def engagement_histogram(df: pd.DataFrame) -> go.Figure:
             x=cut,
             line=dict(color="rgba(226,232,240,0.45)", width=1, dash="dash"),
         )
-    mean_val = float(df["EngagementIndex"].mean()) if len(df) else 0.0
+    mean_val = float(vals.mean()) if len(df) else 0.0
     fig.add_vline(
         x=mean_val,
         line=dict(color=T.CYAN, width=1.4, dash="dot"),
-        annotation_text=f"mean {mean_val:.1f}",
-        annotation_font=dict(color="#a5f3fc", size=9),
-        annotation_position="top right",
+    )
+    fig.add_annotation(
+        x=mean_val,
+        y=0.94,
+        yref="paper",
+        xshift=-6 if mean_val > 80 else 6,
+        xanchor="right" if mean_val > 80 else "left",
+        text=f"mean {mean_val:.1f}",
+        showarrow=False,
+        font=dict(color="#a5f3fc", size=10),
     )
     low_pct = float((df["EngagementBand"] == "Low").mean() * 100) if len(df) else 0.0
     med_pct = float((df["EngagementBand"] == "Medium").mean() * 100) if len(df) else 0.0
     high_pct = float((df["EngagementBand"] == "High").mean() * 100) if len(df) else 0.0
-    fig.add_annotation(x=24, y=1.02, yref="paper", text=f"LOW ({low_pct:.0f}%)",
+    fig.add_annotation(x=25, y=1.08, yref="paper", text=f"LOW ({low_pct:.0f}%)",
                        showarrow=False, font=dict(color=T.GREEN, size=9))
-    fig.add_annotation(x=62.5, y=1.02, yref="paper", text=f"MEDIUM ({med_pct:.0f}%)",
+    fig.add_annotation(x=62.5, y=1.08, yref="paper", text=f"MEDIUM ({med_pct:.0f}%)",
                        showarrow=False, font=dict(color=T.AMBER, size=9))
-    fig.add_annotation(x=88, y=1.02, yref="paper", text=f"HIGH ({high_pct:.0f}%)",
+    fig.add_annotation(x=87.5, y=1.08, yref="paper", text=f"HIGH ({high_pct:.0f}%)",
                        showarrow=False, font=dict(color=T.ROSE, size=9))
     fig.update_layout(
-        height=300,
+        height=305,
         bargap=0.06,
-        xaxis=dict(title="Engagement Index (0-100)", range=[-2, 102]),
-        yaxis=dict(title="Employees"),
+        xaxis=dict(title="Engagement Index (0-100)", range=[0, 100]),
+        yaxis=dict(title="Employees", range=[0, max(10, int(max_y * 1.26))]),
         showlegend=False,
-        margin=dict(l=10, r=10, t=34, b=10),
+        margin=dict(l=10, r=10, t=42, b=10),
     )
     return fig
 
@@ -279,12 +294,12 @@ def attrition_donut(df: pd.DataFrame) -> go.Figure:
         go.Pie(
             labels=counts.index,
             values=counts.values,
-            hole=0.68,
+            hole=0.60,
             marker=dict(
                 colors=["rgba(34,211,238,0.85)", "rgba(251,113,133,0.9)"],
                 line=dict(color="#0b1220", width=2),
             ),
-            texttemplate="<b>%{label}</b><br>%{percent}",
+            texttemplate="<b>%{label}</b><br>%{value:,} (%{percent})",
             insidetextfont=dict(color="#0b1220", size=10),
             outsidetextfont=dict(color=T.TEXT, size=10),
             hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
@@ -336,6 +351,16 @@ def department_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
             hovertemplate="<b>%{y}</b><br>Engagement %{x:.1f}<br>n = %{customdata}<extra></extra>",
         )
     )
+    fig.add_vrect(
+        x0=75, x1=100, fillcolor="rgba(52,211,153,0.05)", line_width=0,
+    )
+    fig.add_vline(
+        x=75,
+        line=dict(color="rgba(148,163,184,0.28)", width=1, dash="dash"),
+        annotation_text="High band ≥ 75",
+        annotation_font=dict(color=T.MUTED, size=9),
+        annotation_position="top right",
+    )
     fig.add_vline(
         x=org_mean,
         line=dict(color="rgba(226,232,240,0.55)", width=1.2, dash="dot"),
@@ -344,10 +369,10 @@ def department_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
     )
     fig.update_layout(
         height=260,
-        xaxis=dict(range=[0, 100], title="Engagement Index"),
+        xaxis=dict(range=[0, 100], title="Engagement Index (0-100 scale)"),
         yaxis=dict(title=""),
         showlegend=False,
-        margin=dict(l=10, r=30, t=20, b=10),
+        margin=dict(l=10, r=30, t=26, b=10),
     )
     return fig
 
@@ -1082,10 +1107,10 @@ def tier_donut(df: pd.DataFrame) -> go.Figure:
         go.Pie(
             labels=counts.index,
             values=counts.values,
-            hole=0.7,
+            hole=0.60,
             marker=dict(colors=[T.TIER_COLORS[t] for t in counts.index],
                         line=dict(color="#0b1220", width=2)),
-            texttemplate="<b>%{label}</b><br>%{percent}",
+            texttemplate="<b>%{label}</b><br>%{value:,} (%{percent})",
             insidetextfont=dict(color="#0b1220", size=10),
             outsidetextfont=dict(color=T.TEXT, size=10),
             hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
