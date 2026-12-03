@@ -1,6 +1,7 @@
-"""Plotly chart builders. Every chart is a real graph_objects figure."""
+"""Chart builders (Plotly graph_objects + Altair)."""
 from __future__ import annotations
 
+import altair as alt
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -606,6 +607,161 @@ def career_lines(df: pd.DataFrame, column: str, x_order: list[str]) -> go.Figure
         hovermode="x unified",
     )
     return fig
+
+
+def tenure_area_line(df: pd.DataFrame) -> alt.Chart:
+    """Altair layered area + line chart for Engagement vs Burnout across TenureBand."""
+    x_order = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]
+    grp = (
+        df.groupby("TenureBand", observed=True)
+        .agg(
+            engagement=("EngagementIndex", "mean"),
+            burnout=("BurnoutScore", "mean"),
+            n=("EngagementIndex", "size"),
+        )
+        .reindex(x_order)
+        .reset_index()
+    )
+    grp["TenureBand"] = grp["TenureBand"].astype(str)
+    grp = grp.dropna(subset=["engagement", "burnout"]).copy()
+    if grp.empty:
+        return (
+            alt.Chart(pd.DataFrame({"msg": ["No records match the current filters"]}))
+            .mark_text(color=T.MUTED, fontSize=13)
+            .encode(text="msg:N")
+            .properties(height=300)
+            .configure(background="transparent")
+            .configure_view(strokeWidth=0)
+        )
+
+    y_lo = float(max(0, int((min(25.0, grp[["engagement", "burnout"]].min().min()) - 6.0) // 5 * 5)))
+    y_hi = float(min(100.0, max(72.0, grp[["engagement", "burnout"]].max().max() + 8.0)))
+    grp["base"] = y_lo
+    grp["eng_lbl"] = grp["engagement"].map(lambda v: f"{v:.1f}")
+    grp["burn_lbl"] = grp["burnout"].map(lambda v: f"{v:.1f}")
+
+    long = grp.melt(
+        id_vars=["TenureBand", "n", "engagement", "burnout"],
+        value_vars=["engagement", "burnout"],
+        var_name="raw_metric",
+        value_name="score",
+    )
+    long["Metric"] = long["raw_metric"].map(
+        {"engagement": "Engagement", "burnout": "Burnout risk"}
+    )
+
+    x_enc = alt.X(
+        "TenureBand:O",
+        sort=x_order,
+        scale=alt.Scale(domain=x_order, paddingInner=0.15, paddingOuter=0.25),
+        axis=alt.Axis(
+            title=None,
+            labelAngle=0,
+            labelColor=T.MUTED,
+            labelFontSize=11,
+            domainColor="rgba(148,163,184,0.22)",
+            tickColor="rgba(148,163,184,0.22)",
+            grid=True,
+            gridColor="rgba(148,163,184,0.10)",
+        ),
+    )
+    y_scale = alt.Scale(domain=[y_lo, y_hi], nice=False)
+    y_axis = alt.Axis(
+        title="Score (0-100)",
+        titleColor=T.MUTED,
+        titleFontSize=11,
+        labelColor=T.MUTED,
+        labelFontSize=11,
+        domainColor="rgba(148,163,184,0.22)",
+        tickColor="rgba(148,163,184,0.22)",
+        gridColor="rgba(148,163,184,0.10)",
+    )
+    tooltips = [
+        alt.Tooltip("TenureBand:O", title="Tenure"),
+        alt.Tooltip("engagement:Q", title="Engagement", format=".1f"),
+        alt.Tooltip("burnout:Q", title="Burnout risk", format=".1f"),
+        alt.Tooltip("n:Q", title="Employees", format=","),
+    ]
+
+    area_grad = alt.Gradient(
+        gradient="linear",
+        stops=[
+            alt.GradientStop(color="rgba(34, 211, 238, 0.03)", offset=0),
+            alt.GradientStop(color="rgba(34, 211, 238, 0.26)", offset=1),
+        ],
+        x1=1, x2=1, y1=1, y2=0,
+    )
+
+    area = (
+        alt.Chart(grp)
+        .mark_area(color=area_grad, interpolate="monotone")
+        .encode(
+            x=x_enc,
+            y=alt.Y("engagement:Q", scale=y_scale, axis=y_axis),
+            y2="base:Q",
+            tooltip=tooltips,
+        )
+    )
+
+    lines = (
+        alt.Chart(long)
+        .mark_line(strokeWidth=2.8, interpolate="monotone")
+        .encode(
+            x=x_enc,
+            y=alt.Y("score:Q", scale=y_scale, axis=y_axis),
+            color=alt.Color(
+                "Metric:N",
+                scale=alt.Scale(domain=["Engagement", "Burnout risk"], range=[T.CYAN, T.ROSE]),
+                legend=alt.Legend(
+                    title=None,
+                    orient="top",
+                    direction="horizontal",
+                    labelColor=T.TEXT,
+                    labelFontSize=11,
+                    symbolStrokeWidth=3,
+                ),
+            ),
+            strokeDash=alt.StrokeDash(
+                "Metric:N",
+                scale=alt.Scale(domain=["Engagement", "Burnout risk"], range=[[1, 0], [6, 4]]),
+                legend=None,
+            ),
+            tooltip=tooltips,
+        )
+    )
+
+    points = (
+        alt.Chart(long)
+        .mark_point(filled=True, size=85, stroke="#0b1220", strokeWidth=1.8, opacity=1.0)
+        .encode(
+            x=x_enc,
+            y=alt.Y("score:Q", scale=y_scale, axis=y_axis),
+            color=alt.Color(
+                "Metric:N",
+                scale=alt.Scale(domain=["Engagement", "Burnout risk"], range=[T.CYAN, T.ROSE]),
+                legend=None,
+            ),
+            tooltip=tooltips,
+        )
+    )
+
+    eng_labels = (
+        alt.Chart(grp)
+        .mark_text(dy=-13, color="#a5f3fc", fontSize=11, fontWeight="bold")
+        .encode(x=x_enc, y=alt.Y("engagement:Q", scale=y_scale), text="eng_lbl:N")
+    )
+    burn_labels = (
+        alt.Chart(grp)
+        .mark_text(dy=16, color=T.ROSE, fontSize=11, fontWeight="bold")
+        .encode(x=x_enc, y=alt.Y("burnout:Q", scale=y_scale), text="burn_lbl:N")
+    )
+
+    return (
+        alt.layer(area, lines, points, eng_labels, burn_labels)
+        .properties(height=300)
+        .configure(background="transparent", font=T.FONT)
+        .configure_view(strokeWidth=0)
+    )
 
 
 def animated_level_bars(df: pd.DataFrame) -> go.Figure:

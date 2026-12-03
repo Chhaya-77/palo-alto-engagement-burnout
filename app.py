@@ -489,9 +489,10 @@ with tab3:
                                "Engagement and burnout across years at the company"),
                 unsafe_allow_html=True,
             )
-            st.plotly_chart(
-                C.career_lines(view, "TenureBand", ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]),
-                width="stretch", theme=None, config={"displayModeBar": False},
+            st.altair_chart(
+                C.tenure_area_line(view),
+                width="stretch",
+                theme=None,
             )
     with t2:
         with st.container(border=True):
