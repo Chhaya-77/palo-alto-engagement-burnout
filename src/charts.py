@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 2
+_REV = 3
 
 
 # --------------------------------------------------------------- helpers
@@ -437,19 +437,12 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
     z = matrix.values.astype(float)
     x_labels = ["1 · Bad", "2 · Good", "3 · Better", "4 · Best"]
     y_labels = ["No overtime", "Overtime"]
-    heatmap_scale = [
-        [0.0, "#0b1a2b"],
-        [0.35, "#0d2f47"],
-        [0.65, "#0e4d6c"],
-        [0.85, "#0e6685"],
-        [1.0, "#0891b2"],
-    ]
     fig = go.Figure(
         go.Heatmap(
             z=z,
             x=x_labels,
             y=y_labels,
-            colorscale=heatmap_scale,
+            colorscale=T.SEQ_CYAN,
             zmin=45,
             zmax=70,
             hovertemplate="%{y} · WLB %{x}<br>Mean engagement %{z:.1f}<extra></extra>",
@@ -474,12 +467,13 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
             if pd.isna(v):
                 continue
             n = int(counts.iloc[i, j])
+            txt_color = "#0b1220" if v >= 63.0 else "#e2e8f0"
             fig.add_annotation(
                 x=x_lbl,
                 y=y_lbl,
                 text=f"<b>{v:.1f}</b><br><span style='font-size:9px'>{n} people</span>",
                 showarrow=False,
-                font=dict(size=11, color="#f8fafc"),
+                font=dict(size=11, color=txt_color),
             )
     fig.update_layout(
         height=300,
