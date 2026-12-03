@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 6
+_REV = 7
 
 
 # --------------------------------------------------------------- helpers
@@ -670,6 +670,75 @@ def dept_role_sunburst(df: pd.DataFrame) -> go.Figure:
         )
     )
     fig.update_layout(height=420, margin=dict(l=6, r=6, t=6, b=6))
+    return fig
+
+
+def dept_role_risk_bars(df: pd.DataFrame) -> go.Figure:
+    """Horizontal stacked headcount bars by Dept · Role, ordered by High burnout count."""
+    if df.empty:
+        return _empty()
+    dept_short = {
+        "Research & Development": "R&D",
+        "Human Resources": "HR",
+        "Sales": "Sales",
+    }
+    ct = (
+        df.groupby(["Department", "JobRole", "BurnoutTier"], observed=True)
+        .size()
+        .unstack(fill_value=0)
+        .reindex(columns=["High", "Medium", "Low"], fill_value=0)
+        .reset_index()
+    )
+    ct["Total"] = ct[["High", "Medium", "Low"]].sum(axis=1)
+    ct["Label"] = [
+        f"{dept_short.get(d, d)} · {r}" for d, r in zip(ct["Department"], ct["JobRole"])
+    ]
+    ct = ct.sort_values(["High", "Total"], ascending=[True, True]).reset_index(drop=True)
+
+    fig = go.Figure()
+    for tier, min_txt in [("High", 12), ("Medium", 22), ("Low", 22)]:
+        fig.add_trace(
+            go.Bar(
+                x=ct[tier],
+                y=ct["Label"],
+                orientation="h",
+                name=f"{tier} risk",
+                marker=dict(color=T.TIER_COLORS[tier], line=dict(color="#0b1220", width=1)),
+                text=[str(int(v)) if v >= min_txt else "" for v in ct[tier]],
+                textposition="inside",
+                insidetextanchor="middle",
+                textfont=dict(color="#0b1220", size=10),
+                customdata=ct["Total"],
+                hovertemplate=(
+                    "<b>%{y}</b><br>" + tier + " risk: %{x} of %{customdata} employees<extra></extra>"
+                ),
+            )
+        )
+
+    max_tot = int(ct["Total"].max()) if len(ct) else 10
+    fig.add_trace(
+        go.Scatter(
+            x=ct["Total"],
+            y=ct["Label"],
+            mode="text",
+            text=[
+                f"  {int(h)} high · {int(t)} total" if h > 0 else f"  0 high · {int(t)} total"
+                for h, t in zip(ct["High"], ct["Total"])
+            ],
+            textposition="middle right",
+            textfont=dict(color="#cbd5e1", size=10),
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
+    fig.update_layout(
+        barmode="stack",
+        height=max(320, 34 * len(ct) + 80),
+        xaxis=dict(title="Employees (headcount)", range=[0, max(20, max_tot * 1.32)]),
+        yaxis=dict(title=""),
+        legend=dict(orientation="h", y=1.08),
+        margin=dict(l=10, r=16, t=34, b=10),
+    )
     return fig
 
 
