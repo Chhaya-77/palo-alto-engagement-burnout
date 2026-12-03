@@ -77,8 +77,12 @@ def _formula_text(expr: str) -> str:
 
 def build_with_reportlab(source_text: str) -> int:
     """Render clean cover + report body to A4 PDF via ReportLab."""
+    from reportlab import rl_config
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_RIGHT
+
+    # Write native binary FlateDecode streams (not ASCII85 text) so Git/GitHub treat the PDF as binary.
+    rl_config.useA85 = 0
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
