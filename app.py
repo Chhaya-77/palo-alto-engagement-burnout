@@ -30,7 +30,7 @@ def _sync_module(mod, min_rev: int) -> None:
 _sync_module(D, 2)
 _sync_module(M, 2)
 _sync_module(T, 3)
-_sync_module(C, 11)
+_sync_module(C, 12)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     ROLE_TENURE_LABELS,
@@ -251,7 +251,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 # ===================================================== 1 · HEALTH OVERVIEW
 with tab1:
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
-    left, right = st.columns([1, 1.35], gap="medium")
+    left, right = st.columns([1, 1.25], gap="medium")
     with left:
         with st.container(border=True):
             st.markdown(

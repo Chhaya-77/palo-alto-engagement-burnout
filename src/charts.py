@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS, TENURE_LABELS
 
-_REV = 11
+_REV = 12
 
 
 # --------------------------------------------------------------- helpers
@@ -78,12 +78,12 @@ def engagement_gauge(value: float, band: str) -> go.Figure:
                     value=value,
                 ),
             ),
-            domain=dict(x=[0.04, 0.96], y=[0.04, 0.96]),
+            domain=dict(x=[0.04, 0.96], y=[0.06, 0.90]),
         )
     )
     fig.update_layout(
-        height=250,
-        margin=dict(l=20, r=20, t=20, b=8),
+        height=265,
+        margin=dict(l=24, r=24, t=26, b=8),
         paper_bgcolor="rgba(0,0,0,0)",
     )
     return fig
@@ -151,10 +151,10 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
         )
     )
     fig.update_layout(
-        height=295,
+        height=325,
         polar=dict(
             bgcolor="rgba(15,23,42,0.35)",
-            domain=dict(x=[0.16, 0.84], y=[0.06, 0.80]),
+            domain=dict(x=[0.18, 0.82], y=[0.18, 0.78]),
             radialaxis=dict(
                 range=[1, 4],
                 tickvals=[1, 2, 3, 4],
@@ -170,9 +170,9 @@ def satisfaction_radar(sat_df: pd.DataFrame, org_df: pd.DataFrame | None = None)
                 linecolor="rgba(148,163,184,0.2)",
             ),
         ),
-        margin=dict(l=54, r=54, t=42, b=30),
+        margin=dict(l=28, r=28, t=42, b=30),
         showlegend=True,
-        legend=dict(orientation="h", y=1.14, x=0.0, xanchor="left"),
+        legend=dict(orientation="h", y=1.13, x=0.5, xanchor="center"),
     )
     return fig
 
