@@ -160,6 +160,7 @@ def build_with_reportlab(source_text: str) -> int:
         rightMargin=21 * mm,
         topMargin=22 * mm,
         bottomMargin=20 * mm,
+        pageCompression=1,
         title="Employee Engagement, Satisfaction and Burnout at Palo Alto Networks",
         author="Chhaya",
     )
