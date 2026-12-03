@@ -254,6 +254,21 @@ CSS = f"""
   header[data-testid="stHeader"] {{ background: transparent; }}
   [data-testid="stExpandSidebarButton"] {{ color: {TEXT}; }}
 
+  /* Keep Plotly updatemenu buttons dark and legible on active/hover */
+  g.updatemenu-button rect.updatemenu-item-rect {{
+    fill: rgba(15, 23, 42, 0.92) !important;
+    stroke: rgba(34, 211, 238, 0.30) !important;
+  }}
+  g.updatemenu-button rect.updatemenu-item-rect[style*="244, 250, 255"],
+  g.updatemenu-button rect.updatemenu-item-rect[style*="f4faff" i],
+  g.updatemenu-button:hover rect.updatemenu-item-rect {{
+    fill: rgba(14, 116, 144, 0.55) !important;
+    stroke: {CYAN} !important;
+  }}
+  g.updatemenu-button text.updatemenu-item-text {{
+    fill: #f1f5f9 !important;
+  }}
+
   /* Stack multi-column panels on tablets, narrow desktop windows, and phones */
   @media (max-width: 1024px) {{
     div[data-testid="stHorizontalBlock"] {{

@@ -791,7 +791,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
                     showscale=False,
                     line=dict(color="rgba(165,243,252,0.35)", width=0.8),
                 ),
-                text=[f"{v:.1f}" if v == v else "" for v in sub[metric]],
+                text=[f"{v:.1f}" if pd.notna(v) else "" for v in sub[metric]],
                 textposition="outside",
                 textfont=dict(color="#e2e8f0", size=12),
                 customdata=sub["n"].tolist(),
@@ -810,7 +810,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
                     colorscale=[[0, "#0e7490"], [0.5, T.CYAN], [1, "#a5f3fc"]],
                     showscale=False,
                 ),
-                text=[f"{v:.1f}" for v in first[metric]],
+                text=[f"{v:.1f}" if pd.notna(v) else "" for v in first[metric]],
                 textposition="outside",
                 textfont=dict(color="#e2e8f0", size=12),
                 hovertemplate="<b>%{x}</b><br>%{y:.1f}<extra></extra>",
@@ -819,10 +819,10 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
         frames=[go.Frame(data=frame(lv), name=str(lv)) for lv in levels],
     )
     fig.update_layout(
-        height=380,
+        height=395,
         yaxis=dict(title="Mean engagement", range=[0, 75], automargin=True),
         xaxis=dict(title=""),
-        margin=dict(l=48, r=12, t=52, b=96),
+        margin=dict(l=48, r=12, t=52, b=110),
         updatemenus=[
             dict(
                 type="buttons",
@@ -856,11 +856,11 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
             dict(
                 type="buttons",
                 direction="right",
-                x=0.0, y=-0.24, xanchor="left",
+                x=0.0, y=-0.16, xanchor="left",
                 showactive=True,
-                bgcolor="rgba(15,23,42,0.9)",
-                bordercolor="rgba(34,211,238,0.25)",
-                font=dict(color="#cbd5e1", size=10),
+                bgcolor="rgba(15,23,42,0.92)",
+                bordercolor="rgba(34,211,238,0.30)",
+                font=dict(color="#f1f5f9", size=10),
                 buttons=[
                     dict(
                         label=f"Level {lv}",
@@ -876,7 +876,7 @@ def animated_level_bars(df: pd.DataFrame) -> go.Figure:
     )
     fig.add_annotation(
         text="Job level 1 → 5 · press play or pick a level",
-        x=0.0, y=-0.36, xref="paper", yref="paper", showarrow=False,
+        x=0.0, y=-0.42, xref="paper", yref="paper", showarrow=False,
         font=dict(color=T.MUTED, size=9),
     )
     return fig
