@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 8
+_REV = 9
 
 
 # --------------------------------------------------------------- helpers
@@ -300,6 +300,7 @@ def attrition_donut(df: pd.DataFrame) -> go.Figure:
                 line=dict(color="#0b1220", width=2),
             ),
             texttemplate="<b>%{label}</b><br>%{value:,} (%{percent})",
+            insidetextorientation="horizontal",
             insidetextfont=dict(color="#0b1220", size=10),
             outsidetextfont=dict(color=T.TEXT, size=10),
             hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
@@ -318,9 +319,9 @@ def attrition_donut(df: pd.DataFrame) -> go.Figure:
         x=0.5, y=0.5, showarrow=False, font=dict(color="#f8fafc", size=20),
     )
     fig.update_layout(
-        height=280,
-        margin=dict(l=10, r=10, t=20, b=24),
-        legend=dict(orientation="h", y=-0.14),
+        height=285,
+        margin=dict(l=12, r=12, t=40, b=28),
+        legend=dict(orientation="h", y=1.14, x=0.5, xanchor="center"),
     )
     return fig
 
@@ -1266,6 +1267,7 @@ def tier_donut(df: pd.DataFrame) -> go.Figure:
             marker=dict(colors=[T.TIER_COLORS[t] for t in counts.index],
                         line=dict(color="#0b1220", width=2)),
             texttemplate="<b>%{label}</b><br>%{value:,} (%{percent})",
+            insidetextorientation="horizontal",
             insidetextfont=dict(color="#0b1220", size=10),
             outsidetextfont=dict(color=T.TEXT, size=10),
             hovertemplate="%{label}: %{value:,} employees (%{percent})<extra></extra>",
@@ -1281,6 +1283,9 @@ def tier_donut(df: pd.DataFrame) -> go.Figure:
         ),
         x=0.5, y=0.5, showarrow=False, font=dict(color="#f8fafc", size=20),
     )
-    fig.update_layout(height=290, margin=dict(l=8, r=8, t=16, b=26),
-                      legend=dict(orientation="h", y=-0.14))
+    fig.update_layout(
+        height=295,
+        margin=dict(l=12, r=12, t=42, b=36),
+        legend=dict(orientation="h", y=1.14, x=0.5, xanchor="center"),
+    )
     return fig
