@@ -4,12 +4,17 @@ Run with:  streamlit run app.py
 """
 from __future__ import annotations
 
+import importlib
+
 import pandas as pd
 import streamlit as st
 
 from src import charts as C
 from src import metrics as M
 from src import theme as T
+
+if not hasattr(C, "tenure_area_line"):
+    importlib.reload(C)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     SATISFACTION_COLS,
