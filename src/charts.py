@@ -8,9 +8,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from . import theme as T
-from .data_prep import SATISFACTION_LABELS
+from .data_prep import SATISFACTION_LABELS, TENURE_LABELS
 
-_REV = 9
+_REV = 10
 
 
 # --------------------------------------------------------------- helpers
@@ -68,9 +68,9 @@ def engagement_gauge(value: float, band: str) -> go.Figure:
                 bgcolor="rgba(148,163,184,0.06)",
                 borderwidth=0,
                 steps=[
-                    dict(range=[0, 50], color="rgba(52,211,153,0.05)"),
-                    dict(range=[50, 75], color="rgba(245,158,11,0.05)"),
-                    dict(range=[75, 100], color="rgba(251,113,133,0.05)"),
+                    dict(range=[0, 50], color="rgba(251,113,133,0.10)"),
+                    dict(range=[50, 75], color="rgba(245,158,11,0.08)"),
+                    dict(range=[75, 100], color="rgba(52,211,153,0.10)"),
                 ],
                 threshold=dict(
                     line=dict(color="#e2e8f0", width=2),
@@ -228,11 +228,11 @@ def engagement_histogram(df: pd.DataFrame) -> go.Figure:
     med_pct = float((df["EngagementBand"] == "Medium").mean() * 100) if len(df) else 0.0
     high_pct = float((df["EngagementBand"] == "High").mean() * 100) if len(df) else 0.0
     fig.add_annotation(x=25, y=1.08, yref="paper", text=f"LOW ({low_pct:.0f}%)",
-                       showarrow=False, font=dict(color=T.GREEN, size=9))
+                       showarrow=False, font=dict(color=T.ROSE, size=9))
     fig.add_annotation(x=62.5, y=1.08, yref="paper", text=f"MEDIUM ({med_pct:.0f}%)",
                        showarrow=False, font=dict(color=T.AMBER, size=9))
     fig.add_annotation(x=87.5, y=1.08, yref="paper", text=f"HIGH ({high_pct:.0f}%)",
-                       showarrow=False, font=dict(color=T.ROSE, size=9))
+                       showarrow=False, font=dict(color=T.GREEN, size=9))
     fig.update_layout(
         height=305,
         bargap=0.06,
@@ -575,170 +575,104 @@ def overtime_wlb_heatmap(matrix: pd.DataFrame, counts: pd.DataFrame) -> go.Figur
     return fig
 
 
-# ---------------------------------------------------------------- scatter
-def burnout_scatter(df: pd.DataFrame) -> go.Figure:
-    """Hover-detail scatter: engagement vs burnout, bubble = income."""
-    sample = df if len(df) <= 1500 else df.sample(1500, random_state=7)
-    fig = go.Figure()
-    for tier in ["Low", "Medium", "High"]:
-        sub = sample[sample["BurnoutTier"] == tier]
-        if sub.empty:
-            continue
-        fig.add_trace(
-            go.Scatter(
-                x=sub["EngagementIndex"],
-                y=sub["BurnoutScore"],
-                mode="markers",
-                name=tier + " risk",
-                marker=dict(
-                    size=np.clip(sub["MonthlyIncome"] / 900, 4, 16),
-                    color=T.TIER_COLORS[tier],
-                    opacity=0.62,
-                    line=dict(color="rgba(11,18,32,0.9)", width=0.6),
-                ),
-                customdata=np.stack(
-                    [
-                        sub["RecordID"],
-                        sub["JobRole"],
-                        sub["Department"],
-                        sub["MonthlyIncome"],
-                        sub["YearsAtCompany"],
-                    ],
-                    axis=1,
-                ),
-                hovertemplate=(
-                    "<b>%{customdata[0]}</b><br>%{customdata[1]} · %{customdata[2]}"
-                    "<br>Engagement %{x:.1f} · Burnout %{y:.0f}"
-                    "<br>Income $%{customdata[3]:,} · Tenure %{customdata[4]} yrs<extra></extra>"
-                ),
-            )
-        )
-    fig.add_vrect(
-        x0=0, x1=40, fillcolor="rgba(251,113,133,0.04)", line_width=0,
-    )
-    fig.add_hline(y=70, line=dict(color="rgba(251,113,133,0.35)", width=1, dash="dash"))
-    fig.update_layout(
-        height=380,
-        xaxis=dict(title="Engagement Index", range=[0, 102]),
-        yaxis=dict(title="Burnout risk score", range=[0, 102]),
-        margin=dict(l=10, r=10, t=34, b=10),
-    )
-    return fig
-
-
-# --------------------------------------------------------------- sunburst
-def dept_role_sunburst(df: pd.DataFrame) -> go.Figure:
-    """Dept > Role > burnout tier, sized by headcount."""
-    d = (
-        df.groupby(["Department", "JobRole", "BurnoutTier"], observed=True)
-        .size()
-        .reset_index(name="n")
-    )
-    ids, labels, parents, values, colors = [], [], [], [], []
-    for dept in d["Department"].unique():
-        ids.append(dept)
-        labels.append(dept)
-        parents.append("")
-        values.append(int(d[d["Department"] == dept]["n"].sum()))
-        colors.append("rgba(30,64,110,0.9)")
-    for _, row in d.iterrows():
-        role_id = f"{row['Department']} · {row['JobRole']}"
-        if role_id not in ids:
-            ids.append(role_id)
-            labels.append(row["JobRole"])
-            parents.append(row["Department"])
-            values.append(int(d[(d["Department"] == row["Department"]) &
-                                (d["JobRole"] == row["JobRole"])]["n"].sum()))
-            colors.append("rgba(14,116,144,0.85)")
-        ids.append(f"{role_id} · {row['BurnoutTier']}")
-        labels.append(row["BurnoutTier"])
-        parents.append(role_id)
-        values.append(int(row["n"]))
-        colors.append(T.TIER_COLORS[row["BurnoutTier"]])
-    fig = go.Figure(
-        go.Sunburst(
-            ids=ids,
-            labels=labels,
-            parents=parents,
-            values=values,
-            branchvalues="total",
-            marker=dict(colors=colors, line=dict(color="#0b1220", width=1.5)),
-            textfont=dict(color="#e2e8f0", size=10),
-            textinfo="label+value",
-            insidetextorientation="radial",
-            hovertemplate="<b>%{label}</b><br>%{value} employees<extra></extra>",
-            maxdepth=3,
-        )
-    )
-    fig.update_layout(height=420, margin=dict(l=6, r=6, t=6, b=6))
-    return fig
-
-
-def dept_role_risk_bars(df: pd.DataFrame) -> go.Figure:
-    """Horizontal stacked headcount bars by Dept · Role, ordered by High burnout count."""
-    if df.empty:
-        return _empty()
-    dept_short = {
-        "Research & Development": "R&D",
-        "Human Resources": "HR",
-        "Sales": "Sales",
-    }
-    ct = (
-        df.groupby(["Department", "JobRole", "BurnoutTier"], observed=True)
-        .size()
-        .unstack(fill_value=0)
-        .reindex(columns=["High", "Medium", "Low"], fill_value=0)
-        .reset_index()
-    )
-    ct["Total"] = ct[["High", "Medium", "Low"]].sum(axis=1)
-    ct["Label"] = [
-        f"{dept_short.get(d, d)} · {r}" for d, r in zip(ct["Department"], ct["JobRole"])
+def stayed_vs_left_bars(by_status: pd.DataFrame) -> go.Figure:
+    """Contextual comparison of Engagement, WLB, and Burnout between Stayed and Left."""
+    metrics = [
+        ("engagement", "Engagement"),
+        ("wlb", "Work-life balance"),
+        ("burnout", "Burnout risk"),
     ]
-    ct = ct.sort_values(["High", "Total"], ascending=[True, True]).reset_index(drop=True)
-
+    x_labels = [lbl for _, lbl in metrics]
     fig = go.Figure()
-    for tier, min_txt in [("High", 12), ("Medium", 22), ("Low", 22)]:
+    for status, color in [("Stayed", T.CYAN), ("Left", T.ROSE)]:
+        if status not in by_status.index or by_status.loc[status].isna().all():
+            continue
+        row = by_status.loc[status]
+        vals = [float(row[col]) for col, _ in metrics]
+        n = int(row["headcount"])
         fig.add_trace(
             go.Bar(
-                x=ct[tier],
-                y=ct["Label"],
-                orientation="h",
-                name=f"{tier} risk",
-                marker=dict(color=T.TIER_COLORS[tier], line=dict(color="#0b1220", width=1)),
-                text=[str(int(v)) if v >= min_txt else "" for v in ct[tier]],
-                textposition="inside",
-                insidetextanchor="middle",
-                textfont=dict(color="#0b1220", size=10),
-                customdata=ct["Total"],
-                hovertemplate=(
-                    "<b>%{y}</b><br>" + tier + " risk: %{x} of %{customdata} employees<extra></extra>"
-                ),
+                x=x_labels,
+                y=vals,
+                name=f"{status} (n={n:,})",
+                marker=dict(color=color, opacity=0.86, line=dict(color="#0b1220", width=1)),
+                text=[f"{v:.1f}" for v in vals],
+                textposition="outside",
+                textfont=dict(color="#e2e8f0", size=10),
+                hovertemplate=f"<b>{status}</b> (n={n:,})<br>%{{x}}: %{{y:.1f}}<extra></extra>",
             )
         )
+    if not fig.data:
+        return _empty()
+    fig.update_layout(
+        barmode="group",
+        height=285,
+        yaxis=dict(title="Score (0-100)", range=[0, 78]),
+        xaxis=dict(title=""),
+        legend=dict(orientation="h", y=1.14, x=0.0),
+        margin=dict(l=10, r=10, t=40, b=10),
+    )
+    return fig
 
-    max_tot = int(ct["Total"].max()) if len(ct) else 10
+
+def travel_overtime_bars(df: pd.DataFrame) -> go.Figure:
+    """Engagement, Burnout risk, and Attrition % across BusinessTravel categories."""
+    order = ["Non-Travel", "Travel_Rarely", "Travel_Frequently"]
+    labels = {
+        "Non-Travel": "Non-Travel",
+        "Travel_Rarely": "Travel Rarely",
+        "Travel_Frequently": "Travel Frequently",
+    }
+    grp = (
+        df.groupby("BusinessTravel", observed=True)
+        .agg(
+            engagement=("EngagementIndex", "mean"),
+            burnout=("BurnoutScore", "mean"),
+            attrition=("Attrition", "mean"),
+            n=("EngagementIndex", "size"),
+        )
+        .reindex(order)
+        .dropna(subset=["engagement"])
+        .reset_index()
+    )
+    if grp.empty:
+        return _empty()
+    grp["Label"] = [
+        f"{labels.get(t, t)}<br>(n={int(n):,} · {a*100:.1f}% attr)"
+        for t, n, a in zip(grp["BusinessTravel"], grp["n"], grp["attrition"])
+    ]
+    fig = go.Figure()
     fig.add_trace(
-        go.Scatter(
-            x=ct["Total"],
-            y=ct["Label"],
-            mode="text",
-            text=[
-                f"  {int(h)} high · {int(t)} total" if h > 0 else f"  0 high · {int(t)} total"
-                for h, t in zip(ct["High"], ct["Total"])
-            ],
-            textposition="middle right",
-            textfont=dict(color="#cbd5e1", size=10),
-            hoverinfo="skip",
-            showlegend=False,
+        go.Bar(
+            x=grp["Label"],
+            y=grp["engagement"],
+            name="Engagement",
+            marker=dict(color="rgba(34,211,238,0.82)"),
+            text=[f"{v:.1f}" for v in grp["engagement"]],
+            textposition="outside",
+            textfont=dict(color="#a5f3fc", size=10),
+            hovertemplate="%{x}<br>Engagement %{y:.1f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            x=grp["Label"],
+            y=grp["burnout"],
+            name="Burnout risk",
+            marker=dict(color="rgba(251,113,133,0.78)"),
+            text=[f"{v:.1f}" for v in grp["burnout"]],
+            textposition="outside",
+            textfont=dict(color=T.ROSE, size=10),
+            hovertemplate="%{x}<br>Burnout %{y:.1f}<extra></extra>",
         )
     )
     fig.update_layout(
-        barmode="stack",
-        height=max(320, 34 * len(ct) + 80),
-        xaxis=dict(title="Employees (headcount)", range=[0, max(20, max_tot * 1.32)]),
-        yaxis=dict(title=""),
-        legend=dict(orientation="h", y=1.08),
-        margin=dict(l=10, r=16, t=34, b=10),
+        barmode="group",
+        height=285,
+        yaxis=dict(title="Score (0-100)", range=[0, 82]),
+        xaxis=dict(title=""),
+        legend=dict(orientation="h", y=1.14, x=0.0),
+        margin=dict(l=10, r=10, t=40, b=16),
     )
     return fig
 
@@ -887,7 +821,7 @@ def career_lines(df: pd.DataFrame, column: str, x_order: list[str]) -> go.Figure
 
 def tenure_area_line(df: pd.DataFrame) -> alt.Chart:
     """Altair layered area + line chart for Engagement vs Burnout across TenureBand."""
-    x_order = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"]
+    x_order = TENURE_LABELS
     grp = (
         df.groupby("TenureBand", observed=True)
         .agg(
@@ -1208,50 +1142,6 @@ def promotion_gap(df: pd.DataFrame) -> go.Figure:
         margin=dict(l=10, r=10, t=40, b=10),
         legend=dict(orientation="h", y=1.14),
         bargap=0.5,
-    )
-    return fig
-
-
-def stress_defs(df: pd.DataFrame) -> go.Figure:
-    """Bubble: workload stress vs engagement, sized by headcount per role."""
-    grp = (
-        df.groupby("JobRole", observed=True)
-        .agg(stress=("WorkloadStress", "mean"), engagement=("EngagementIndex", "mean"),
-             n=("EngagementIndex", "size"), burnout=("BurnoutScore", "mean"))
-        .reset_index()
-    )
-    fig = go.Figure(
-        go.Scatter(
-            x=grp["stress"],
-            y=grp["engagement"],
-            mode="markers+text",
-            text=grp["JobRole"],
-            textposition="top center",
-            textfont=dict(size=9, color=T.MUTED),
-            marker=dict(
-                size=grp["n"] / 4,
-                color=grp["burnout"],
-                colorscale=[[0, T.GREEN], [0.5, T.AMBER], [1, T.ROSE]],
-                line=dict(color="rgba(11,18,32,0.9)", width=1),
-                showscale=True,
-                colorbar=dict(title=dict(text="Burnout", font=dict(color=T.MUTED, size=10)),
-                              tickfont=dict(color=T.MUTED, size=9), thickness=10,
-                              outlinewidth=0),
-            ),
-            customdata=np.stack([grp["n"], grp["burnout"]], axis=1),
-            hovertemplate="<b>%{text}</b><br>Stress %{x:.1f} · Engagement %{y:.1f}"
-                          "<br>Burnout %{customdata[1]:.1f} · n=%{customdata[0]}<extra></extra>",
-        )
-    )
-    fig.add_hline(y=df["EngagementIndex"].mean(),
-                  line=dict(color="rgba(148,163,184,0.4)", width=1, dash="dot"))
-    fig.add_vline(x=df["WorkloadStress"].mean(),
-                  line=dict(color="rgba(148,163,184,0.4)", width=1, dash="dot"))
-    fig.update_layout(
-        height=380,
-        xaxis=dict(title="Workload stress indicator (0-100)"),
-        yaxis=dict(title="Engagement Index"),
-        margin=dict(l=10, r=10, t=34, b=10),
     )
     return fig
 

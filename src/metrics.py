@@ -6,6 +6,8 @@ import pandas as pd
 
 from .data_prep import DEPARTMENT_ORDER, SATISFACTION_COLS, TIER_ORDER
 
+_REV = 2
+
 
 def kpis(df: pd.DataFrame) -> dict[str, float]:
     """Headline KPIs for the current filtered population."""
@@ -106,13 +108,6 @@ def burnout_segments(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def tier_crosstab(df: pd.DataFrame, column: str) -> pd.DataFrame:
-    """Share of each level of a column falling in each burnout tier."""
-    ct = pd.crosstab(df[column], df["BurnoutTier"], normalize="index") * 100
-    ct = ct.reindex(columns=TIER_ORDER, fill_value=0)
-    return ct
-
-
 def career_table(df: pd.DataFrame, column: str) -> pd.DataFrame:
     """Engagement + attrition by a career-stage band."""
     return (
@@ -156,12 +151,17 @@ def attrition_context(df: pd.DataFrame) -> dict[str, pd.DataFrame | float]:
         .reindex(["Stayed", "Left"])
     )
 
+    def safe_corr(a: pd.Series, b: pd.Series) -> float:
+        if len(a) < 2 or a.nunique() < 2 or b.nunique() < 2:
+            return float("nan")
+        return float(np.corrcoef(a, b)[0, 1])
+
     return {
         "by_band": by_band,
         "by_tier": by_tier,
         "by_status": by_status,
-        "corr_engagement": float(np.corrcoef(df["EngagementIndex"], df["Attrition"])[0, 1]),
-        "corr_burnout": float(np.corrcoef(df["BurnoutScore"], df["Attrition"])[0, 1]),
+        "corr_engagement": safe_corr(df["EngagementIndex"], df["Attrition"]),
+        "corr_burnout": safe_corr(df["BurnoutScore"], df["Attrition"]),
     }
 
 
@@ -186,7 +186,7 @@ def watchlist(df: pd.DataFrame) -> pd.DataFrame:
             bits.append("Low job satisfaction")
         if row["EnvironmentSatisfaction"] <= 2:
             bits.append("Low environment satisfaction")
-        if row["YearsSinceLastPromotion"] >= 4:
+        if row["YearsSinceLastPromotion"] >= 6:
             bits.append(f"{int(row['YearsSinceLastPromotion'])} yrs since promotion")
         if row["DistanceFromHome"] >= 15:
             bits.append(f"{int(row['DistanceFromHome'])} km commute")
@@ -208,10 +208,3 @@ def watchlist(df: pd.DataFrame) -> pd.DataFrame:
         "Driver",
     ]
     return out.sort_values("Priority", ascending=False)[cols].reset_index(drop=True)
-
-
-def role_engagement_gap(df: pd.DataFrame) -> pd.DataFrame:
-    """Role-level engagement vs the org mean, with headcount."""
-    grp = engagement_by(df, "JobRole")
-    grp["gap"] = grp["engagement"] - df["EngagementIndex"].mean()
-    return grp.sort_values("engagement")

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+_REV = 2
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "Palo Alto Networks.csv"
 
@@ -36,6 +37,10 @@ ENGAGEMENT_BANDS = [(0.0, 50.0, "Low"), (50.0, 75.0, "Medium"), (75.0, 100.01, "
 
 TIER_ORDER = ["Low", "Medium", "High"]
 DEPARTMENT_ORDER = ["Human Resources", "Research & Development", "Sales"]
+TENURE_LABELS = ["0-2 yrs", "3-5 yrs", "6-10 yrs", "11-20 yrs", "21+ yrs"]
+ROLE_TENURE_LABELS = ["0-1 yrs", "2-4 yrs", "5-7 yrs", "8+ yrs"]
+PROMOTION_LABELS = ["0 yrs", "1-2 yrs", "3-5 yrs", "6+ yrs"]
+COMMUTE_LABELS = ["1-5 km", "6-10 km", "11-20 km", "21+ km"]
 
 
 def load_raw(path: str | Path = DATA_PATH) -> pd.DataFrame:
@@ -188,13 +193,13 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     """Attach every derived column used by the dashboard."""
     out = df.copy()
 
-    # Guard: impute the item median only if a satisfaction value is
-    # missing, so the index never silently drops a record.
-    for col in SATISFACTION_COLS:
+    # Guard: impute the item median if any ordinal rating is missing,
+    # so engagement and burnout never silently drop a record.
+    for col in SATISFACTION_COLS + ["WorkLifeBalance"]:
         if out[col].isna().any():
             out[col] = out[col].fillna(out[col].median())
 
-    out["EngagementIndex"] = minmax(out[SATISFACTION_COLS].mean(axis=1), 1.0, 4.0)
+    out["EngagementIndex"] = minmax(out[SATISFACTION_COLS].mean(axis=1), 1.0, 4.0).round(6)
     out["EngagementBand"] = pd.Categorical(
         [band(v, ENGAGEMENT_BANDS) for v in out["EngagementIndex"]],
         categories=TIER_ORDER,
@@ -213,26 +218,26 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     out["AttritionLabel"] = out["Attrition"].map({1: "Left", 0: "Stayed"})
     out["RecordID"] = ["PA-" + str(i + 1).zfill(4) for i in range(len(out))]
 
-    # Tenure / role-stage bands used by the career module.
+    # Tenure / role-stage bands matching docs/research_paper.md.
     out["TenureBand"] = pd.cut(
         out["YearsAtCompany"],
-        [-1, 2, 5, 10, 100],
-        labels=["0-2 yrs", "3-5 yrs", "6-10 yrs", "11+ yrs"],
+        [-1, 2, 5, 10, 20, 100],
+        labels=TENURE_LABELS,
     )
     out["RoleTenureBand"] = pd.cut(
         out["YearsInCurrentRole"],
-        [-1, 1, 3, 5, 100],
-        labels=["0-1 yrs", "2-3 yrs", "4-5 yrs", "6+ yrs"],
+        [-1, 1, 4, 7, 100],
+        labels=ROLE_TENURE_LABELS,
     )
     out["PromotionBand"] = pd.cut(
         out["YearsSinceLastPromotion"],
-        [-1, 0, 1, 3, 100],
-        labels=["<1 yr", "1 yr", "2-3 yrs", "4+ yrs"],
+        [-1, 0, 2, 5, 100],
+        labels=PROMOTION_LABELS,
     )
     out["CommuteBand"] = pd.cut(
         out["DistanceFromHome"],
         [0, 5, 10, 20, 100],
-        labels=["1-5 km", "6-10 km", "11-20 km", "21+ km"],
+        labels=COMMUTE_LABELS,
     )
     return out
 

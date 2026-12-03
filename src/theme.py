@@ -4,7 +4,7 @@ from __future__ import annotations
 import plotly.graph_objects as go
 import plotly.io as pio
 
-_REV = 2
+_REV = 3
 
 # ---------------------------------------------------------------- palette
 BG = "#0b1220"
@@ -183,6 +183,8 @@ CSS = f"""
   .pill.low {{ color: {GREEN}; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.35); }}
   .pill.medium {{ color: {AMBER}; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); }}
   .pill.high {{ color: {ROSE}; background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.35); }}
+  .pill.good {{ color: {GREEN}; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.35); }}
+  .pill.bad {{ color: {ROSE}; background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.35); }}
 
   /* Panels / cards */
   div[data-testid="stVerticalBlockBorderWrapper"] > div {{
@@ -327,11 +329,17 @@ def kpi_tile(
     tier: str | None = None,
     foot: str = "",
     accent: str = "cyan",
+    good_high: bool = False,
 ) -> str:
     """Return one KPI card as HTML."""
     bar_cls = {"cyan": "", "rose": "rose", "amber": "amber"}.get(accent, "")
     width = max(0.0, min(100.0, pct if pct is not None else 0.0))
-    tier_html = f'<span class="pill {tier.lower()}">{tier}</span>' if tier else ""
+    if tier:
+        t_low = tier.lower()
+        pill_cls = {"high": "good", "low": "bad"}.get(t_low, t_low) if good_high else t_low
+        tier_html = f'<span class="pill {pill_cls}">{tier}</span>'
+    else:
+        tier_html = ""
     unit_html = f"<span>{unit}</span>" if unit else ""
     bar = (
         f'<div class="kpi-bar {bar_cls}"><i style="width:{width:.1f}%"></i></div>'

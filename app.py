@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from src import charts as C
+from src import data_prep as D
 from src import metrics as M
 from src import theme as T
 
@@ -26,10 +27,13 @@ def _sync_module(mod, min_rev: int) -> None:
         mod._LOADED_MTIME = os.path.getmtime(path)
 
 
-_sync_module(T, 2)
-_sync_module(C, 9)
+_sync_module(D, 2)
+_sync_module(M, 2)
+_sync_module(T, 3)
+_sync_module(C, 10)
 from src.data_prep import (
     DEPARTMENT_ORDER,
+    ROLE_TENURE_LABELS,
     SATISFACTION_COLS,
     add_features,
     apply_filters,
@@ -141,7 +145,7 @@ with st.sidebar:
           Palo Alto Networks HR extract · 1,470 records · 31 fields<br/><br/>
           <b style="color:#cfe4f7">Scores</b><br/>
           Engagement = mean of 4 satisfaction items, rescaled to 0-100.<br/>
-          Burnout = additive risk score (overtime + work-life balance + strain).
+          Burnout = 50 pts overtime + 50 pts low work-life balance.
         </div>
         """,
         unsafe_allow_html=True,
@@ -193,6 +197,7 @@ kpi_cards = "".join(
             pct=k["engagement"],
             tier=band_eng,
             foot=delta_line(k["engagement"], org["engagement"]),
+            good_high=True,
         ),
         T.kpi_tile(
             "Burnout risk score",
@@ -211,6 +216,7 @@ kpi_cards = "".join(
             tier=band_wlb,
             foot=f"{(view['WorkLifeBalance']<=2).mean()*100:.0f}% at WLB ≤ 2",
             accent="amber",
+            good_high=True,
         ),
         T.kpi_tile(
             "Satisfaction stability",
@@ -314,8 +320,28 @@ with tab1:
             )
 
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
-    c3, c4 = st.columns([1.3, 1], gap="medium")
-    with c3:
+    att = M.attrition_context(view)
+    a1, a2 = st.columns([1.15, 1.35], gap="medium")
+    with a1:
+        with st.container(border=True):
+            st.markdown(
+                T.panel_header("Stayed vs left scores", "Engagement, balance and burnout by outcome (contextual)"),
+                unsafe_allow_html=True,
+            )
+            st.plotly_chart(
+                C.stayed_vs_left_bars(att["by_status"]),
+                width="stretch",
+                theme=None,
+                config={"displayModeBar": False},
+            )
+            if pd.notna(att["corr_engagement"]) and pd.notna(att["corr_burnout"]):
+                st.caption(
+                    f"Point-biserial r with attrition: {att['corr_engagement']:+.2f} (engagement) · "
+                    f"{att['corr_burnout']:+.2f} (burnout). Descriptive only."
+                )
+            else:
+                st.caption("Descriptive comparison within the current filtered view.")
+    with a2:
         with st.container(border=True):
             st.markdown(
                 T.panel_header("Engagement by department", "Dotted line is the organisation average"),
@@ -327,39 +353,40 @@ with tab1:
                 theme=None,
                 config={"displayModeBar": False},
             )
-    with c4:
-        with st.container(border=True):
-            st.markdown(
-                T.panel_header("Satisfaction item detail", "% favourable = score of 3 or 4"),
-                unsafe_allow_html=True,
-            )
-            sat = M.satisfaction_summary(view).copy()
-            sat["item"] = sat["item"].str.replace(
-                r"(?<!^)(?=[A-Z])", " ", regex=True
-            ).str.capitalize()
-            st.dataframe(
-                sat.rename(
-                    columns={
-                        "item": "Dimension",
-                        "mean": "Mean (1-4)",
-                        "favourable_pct": "% favourable",
-                        "unfavourable_pct": "% unfavourable",
-                    }
+
+    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown(
+            T.panel_header("Satisfaction item detail", "% favourable = score of 3 or 4"),
+            unsafe_allow_html=True,
+        )
+        sat = M.satisfaction_summary(view).copy()
+        sat["item"] = sat["item"].str.replace(
+            r"(?<!^)(?=[A-Z])", " ", regex=True
+        ).str.capitalize()
+        st.dataframe(
+            sat.rename(
+                columns={
+                    "item": "Dimension",
+                    "mean": "Mean (1-4)",
+                    "favourable_pct": "% favourable",
+                    "unfavourable_pct": "% unfavourable",
+                }
+            ),
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Mean (1-4)": st.column_config.NumberColumn(format="%.2f"),
+                "% favourable": st.column_config.ProgressColumn(
+                    min_value=0, max_value=100, format="%.1f%%"
                 ),
-                hide_index=True,
-                width="stretch",
-                column_config={
-                    "Mean (1-4)": st.column_config.NumberColumn(format="%.2f"),
-                    "% favourable": st.column_config.ProgressColumn(
-                        min_value=0, max_value=100, format="%.1f%%"
-                    ),
-                    "% unfavourable": st.column_config.NumberColumn(format="%.1f%%"),
-                },
-            )
-            st.caption(
-                "Stability score averages 100 − spread across the four items; "
-                f"{k['stability']:.0f}/100 here."
-            )
+                "% unfavourable": st.column_config.NumberColumn(format="%.1f%%"),
+            },
+        )
+        st.caption(
+            "Stability score averages 100 − spread across the four items; "
+            f"{k['stability']:.0f}/100 here."
+        )
 
     with st.expander("Data validation checks (run on every load)"):
         st.dataframe(checks, hide_index=True, width="stretch")
@@ -438,7 +465,7 @@ with tab2:
             )
             st.caption(
                 "Cells read left-to-right from worst to best balance. Engagement barely moves "
-                "with overtime — if anything it is higher — while the 126 people working "
+                f"with overtime — if anything it is higher — while the {len(both):,} people working "
                 "overtime at balance 1-2 carry the highest burnout scores in the extract."
             )
     with h2:
@@ -455,6 +482,75 @@ with tab2:
                     ),
                     unsafe_allow_html=True,
                 )
+
+    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    w1, w2 = st.columns([1.3, 1], gap="medium")
+    with w1:
+        with st.container(border=True):
+            st.markdown(
+                T.panel_header(
+                    "Travel frequency stress",
+                    "Engagement, burnout risk and attrition across BusinessTravel",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.plotly_chart(
+                C.travel_overtime_bars(view),
+                width="stretch",
+                theme=None,
+                config={"displayModeBar": False},
+            )
+    with w2:
+        with st.container(border=True):
+            st.markdown(
+                T.panel_header(
+                    "Overtime vs non-overtime",
+                    "Engagement, burnout risk and attrition by overtime status",
+                ),
+                unsafe_allow_html=True,
+            )
+            ot_tbl = (
+                view.groupby("OverTime", observed=True)
+                .agg(
+                    headcount=("EngagementIndex", "size"),
+                    engagement=("EngagementIndex", "mean"),
+                    burnout=("BurnoutScore", "mean"),
+                    attrition=("Attrition", "mean"),
+                )
+                .reindex(["Yes", "No"])
+                .dropna(subset=["headcount"])
+                .reset_index()
+            )
+            ot_tbl["attrition"] *= 100
+            ot_tbl["OverTime"] = ot_tbl["OverTime"].map(
+                {"Yes": "Overtime (Yes)", "No": "No overtime (No)"}
+            )
+            st.dataframe(
+                ot_tbl.rename(
+                    columns={
+                        "OverTime": "Group",
+                        "headcount": "Headcount",
+                        "engagement": "Engagement",
+                        "burnout": "Burnout risk",
+                        "attrition": "Attrition %",
+                    }
+                ),
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    "Engagement": st.column_config.ProgressColumn(
+                        min_value=0, max_value=100, format="%.1f"
+                    ),
+                    "Burnout risk": st.column_config.ProgressColumn(
+                        min_value=0, max_value=100, format="%.1f"
+                    ),
+                    "Attrition %": st.column_config.NumberColumn(format="%.1f%%"),
+                },
+            )
+            st.caption(
+                "Compare with commute distance in Role & career stage: overtime and frequent "
+                "travel drive attrition even when engagement looks steady."
+            )
 
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
     with st.container(border=True):
@@ -520,7 +616,7 @@ with tab3:
                 unsafe_allow_html=True,
             )
             st.plotly_chart(
-                C.career_lines(view, "RoleTenureBand", ["0-1 yrs", "2-3 yrs", "4-5 yrs", "6+ yrs"]),
+                C.career_lines(view, "RoleTenureBand", ROLE_TENURE_LABELS),
                 width="stretch", theme=None, config={"displayModeBar": False},
             )
 
@@ -535,15 +631,19 @@ with tab3:
             )
             st.plotly_chart(C.promotion_gap(view), width="stretch", theme=None,
                             config={"displayModeBar": False})
-            stagnant = view[view["YearsSinceLastPromotion"] >= 4]
+            stagnant = view[view["YearsSinceLastPromotion"] >= 6]
+            recent = view[view["YearsSinceLastPromotion"] < 6]
             if len(stagnant):
+                eng_recent = f"{recent['EngagementIndex'].mean():.1f}" if len(recent) else "—"
+                attr_recent = f"{recent['Attrition'].mean()*100:.1f}%" if len(recent) else "—"
                 st.markdown(
                     f"""<div class="insight">
-                    Employees 4+ years without a promotion: burnout
-                    <b>{stagnant['BurnoutScore'].mean():.1f}</b> vs
-                    <b>{view[view['YearsSinceLastPromotion'] < 4]['BurnoutScore'].mean():.1f}</b> for recently promoted peers
-                    ({len(stagnant):,} people). Engagement barely moves — the cost shows up as
-                    exhaustion, not disengagement.
+                    Employees 6+ years since last promotion ({len(stagnant):,} people):
+                    engagement <b>{stagnant['EngagementIndex'].mean():.1f}</b> vs
+                    <b>{eng_recent}</b> (&lt;6 yrs), burnout
+                    <b>{stagnant['BurnoutScore'].mean():.1f}</b>, and attrition
+                    <b>{stagnant['Attrition'].mean()*100:.1f}%</b> vs <b>{attr_recent}</b>.
+                    Long promotion gaps show up as late-stage disengagement and attrition rebound.
                     </div>""",
                     unsafe_allow_html=True,
                 )
@@ -616,21 +716,24 @@ with tab4:
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
     st.markdown("#### Priority intervention areas")
     st.caption(
-        "Roles ranked by exposure: share in the Low engagement band plus share in the High "
-        "burnout tier. Higher is more urgent; headcount keeps small teams in perspective."
+        "Roles ranked by exposure: unique share of employees in Low engagement or High "
+        "burnout (0-100%). Higher is more urgent; headcount keeps small teams in perspective."
+    )
+    prio_work = view.assign(
+        _exposed=(view["EngagementBand"] == "Low") | (view["BurnoutTier"] == "High")
     )
     prio = (
-        view.groupby("JobRole", observed=True)
+        prio_work.groupby("JobRole", observed=True)
         .agg(
             headcount=("EngagementIndex", "size"),
             low_engagement=("EngagementBand", lambda s: (s == "Low").mean() * 100),
             high_burnout=("BurnoutTier", lambda s: (s == "High").mean() * 100),
+            exposure=("_exposed", lambda s: s.mean() * 100),
             engagement=("EngagementIndex", "mean"),
             attrition=("Attrition", "mean"),
         )
         .reset_index()
     )
-    prio["exposure"] = prio["low_engagement"] + prio["high_burnout"]
     prio["attrition"] *= 100
     prio = prio.sort_values("exposure", ascending=False)
     st.dataframe(
@@ -653,7 +756,7 @@ with tab4:
             "Attrition %": st.column_config.NumberColumn(format="%.1f%%"),
             "Engagement": st.column_config.NumberColumn(format="%.1f"),
             "Exposure": st.column_config.ProgressColumn(
-                min_value=0, max_value=100, format="%.1f"
+                min_value=0, max_value=100, format="%.1f%%"
             ),
         },
     )
@@ -700,8 +803,8 @@ with tab4:
   calls for a team-level fix; low job satisfaction usually calls for a role or scope conversation.
 - **Dual-signal cases:** a structured stay interview within two weeks, with a named owner and
   a follow-up date. These are the employees most likely to leave next quarter.
-- **4+ years since promotion:** add a career-path conversation to the review cycle; burnout in
-  this group runs above the company average even without overtime.
+- **6+ years since promotion:** add a career-path and scope conversation to the review cycle;
+  engagement declines and attrition rebounds in this late-stagnation cohort.
 """
         )
         st.caption(
@@ -712,7 +815,7 @@ with tab4:
 st.markdown(
     f"""<div class="footer-note">
     Palo Alto Networks engagement diagnostic · {org['headcount']:,.0f} records ·
-    built with Streamlit and Plotly · all scores recomputed live from the source extract.
+    built with Streamlit, Plotly and Altair · all scores recomputed live from the source extract.
     </div>""",
     unsafe_allow_html=True,
 )

@@ -83,9 +83,9 @@ EXPECTED = {
     "attrition.by_role.Laboratory Technician": 23.9,
     "attrition.by_role.Research Director": 2.5,
     "attrition.by_years_in_role.0-1 yrs": 27.9,
-    "attrition.by_years_in_role.6+ yrs": 10.2,
-    "stagnation.burnout_4plus": 33.60,
-    "stagnation.burnout_under_1": 35.40,
+    "attrition.by_years_in_role.8+ yrs": 7.6,
+    "stagnation.burnout_6plus": 34.9,
+    "stagnation.burnout_0": 35.4,
 }
 
 
@@ -225,13 +225,13 @@ def build_numbers(df: pd.DataFrame, raw: pd.DataFrame) -> dict:
             },
         },
         "stagnation": {
-            "burnout_under_1": round(float(promo["<1 yr"]), 1),
-            "burnout_4plus": round(float(promo["4+ yrs"]), 1),
-            "engagement_under_1": round(
-                float(df[df["PromotionBand"] == "<1 yr"]["EngagementIndex"].mean()), 1
+            "burnout_0": round(float(promo["0 yrs"]), 1),
+            "burnout_6plus": round(float(promo["6+ yrs"]), 1),
+            "engagement_0": round(
+                float(df[df["PromotionBand"] == "0 yrs"]["EngagementIndex"].mean()), 1
             ),
-            "engagement_4plus": round(
-                float(df[df["PromotionBand"] == "4+ yrs"]["EngagementIndex"].mean()), 1
+            "engagement_6plus": round(
+                float(df[df["PromotionBand"] == "6+ yrs"]["EngagementIndex"].mean()), 1
             ),
         },
         "department": {d: round(float(v), 2) for d, v in dept_eng.items()},

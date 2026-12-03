@@ -161,9 +161,9 @@
       },
       "by_years_in_role": {
         "0-1 yrs": 27.9,
-        "2-3 yrs": 16.6,
-        "4-5 yrs": 11.4,
-        "6+ yrs": 10.2
+        "2-4 yrs": 16.2,
+        "5-7 yrs": 11.5,
+        "8+ yrs": 7.6
       }
     },
     "corr": {
@@ -193,10 +193,10 @@
       }
     },
     "stagnation": {
-      "burnout_under_1": 35.4,
-      "burnout_4plus": 33.6,
-      "engagement_under_1": 56.7,
-      "engagement_4plus": 57.5
+      "burnout_0": 35.4,
+      "burnout_6plus": 34.9,
+      "engagement_0": 56.7,
+      "engagement_6plus": 56.5
     },
     "department": {
       "Human Resources": 57.67,
