@@ -27,7 +27,7 @@ def _sync_module(mod, min_rev: int) -> None:
 
 
 _sync_module(T, 2)
-_sync_module(C, 5)
+_sync_module(C, 6)
 from src.data_prep import (
     DEPARTMENT_ORDER,
     SATISFACTION_COLS,

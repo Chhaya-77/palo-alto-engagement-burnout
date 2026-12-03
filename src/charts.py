@@ -10,7 +10,7 @@ from plotly.subplots import make_subplots
 from . import theme as T
 from .data_prep import SATISFACTION_LABELS
 
-_REV = 5
+_REV = 6
 
 
 # --------------------------------------------------------------- helpers
@@ -351,28 +351,20 @@ def department_bars(df: pd.DataFrame, org_mean: float) -> go.Figure:
             hovertemplate="<b>%{y}</b><br>Engagement %{x:.1f}<br>n = %{customdata}<extra></extra>",
         )
     )
-    fig.add_vrect(
-        x0=75, x1=100, fillcolor="rgba(52,211,153,0.05)", line_width=0,
-    )
-    fig.add_vline(
-        x=75,
-        line=dict(color="rgba(148,163,184,0.28)", width=1, dash="dash"),
-        annotation_text="High band ≥ 75",
-        annotation_font=dict(color=T.MUTED, size=9),
-        annotation_position="top right",
-    )
     fig.add_vline(
         x=org_mean,
         line=dict(color="rgba(226,232,240,0.55)", width=1.2, dash="dot"),
         annotation_text=f"org {org_mean:.1f}",
         annotation_font=dict(color=T.MUTED, size=9),
     )
+    max_bar = max(float(grp["engagement"].max()) if len(grp) else 0.0, float(org_mean))
+    x_hi = 75.0 if max_bar <= 62.0 else min(115.0, float(int((max_bar + 18) // 5 * 5)))
     fig.update_layout(
         height=260,
-        xaxis=dict(range=[0, 100], title="Engagement Index (0-100 scale)"),
+        xaxis=dict(range=[0, x_hi], title="Engagement Index"),
         yaxis=dict(title=""),
         showlegend=False,
-        margin=dict(l=10, r=30, t=26, b=10),
+        margin=dict(l=10, r=24, t=24, b=10),
     )
     return fig
 
